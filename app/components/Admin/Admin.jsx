@@ -3,11 +3,15 @@ import Dashboard from './Dashboard'
 import ListUsers from './ListUsers'
 import EditUser from './EditUser'
 import Reporting from './Reporting'
+import Maintenance from './Maintenance'
+import Gifts from './Gifts'
 
 const TABS = [
     { id: 'dashboard', label: 'Tableau de bord' },
     { id: 'users', label: 'Joueurs' },
     { id: 'reporting', label: 'Rapports' },
+    { id: 'gifts', label: 'Cadeaux' },
+    { id: 'maintenance', label: 'Maintenance' },
 ]
 
 /**
@@ -17,6 +21,8 @@ const TABS = [
 function Admin() {
     const [tab, setTab] = useState('dashboard')
     const [selected, setSelected] = useState(null)
+    // public key pre-filled in the gift form when coming from a player sheet
+    const [giftTarget, setGiftTarget] = useState(null)
 
     const selectUser = (user, { created = false } = {}) => setSelected({ user, created })
 
@@ -24,7 +30,7 @@ function Admin() {
         <div className="flex flex-col text-white mx-4 md:mx-20 my-6 readableFont">
             <nav className="flex flex-wrap gap-2 mb-6">
                 {TABS.map(t => (
-                    <button key={t.id} type="button" onClick={() => { setTab(t.id); setSelected(null) }}
+                    <button key={t.id} type="button" onClick={() => { setTab(t.id); setSelected(null); setGiftTarget(null) }}
                         className={`font-kenvector px-4 py-2 rounded-md text-sm focus:outline-none ${tab === t.id ? 'bg-gray-500 ring-2 ring-black text-white' : 'bg-gray-900 text-gray-300 hover:bg-gray-700'}`}>
                         {t.label}
                     </button>
@@ -32,9 +38,12 @@ function Admin() {
             </nav>
             {tab === 'dashboard' && <Dashboard />}
             {tab === 'users' && (selected
-                ? <EditUser key={selected.user.publicKey} user={selected.user} created={selected.created} onBack={() => setSelected(null)} />
+                ? <EditUser key={selected.user.publicKey} user={selected.user} created={selected.created} onBack={() => setSelected(null)}
+                    onSendGift={publicKey => { setGiftTarget(publicKey); setTab('gifts') }} />
                 : <ListUsers onSelect={selectUser} />)}
             {tab === 'reporting' && <Reporting />}
+            {tab === 'gifts' && <Gifts key={giftTarget || 'new'} initialPublicKey={giftTarget} />}
+            {tab === 'maintenance' && <Maintenance />}
         </div>
     )
 }

@@ -8,7 +8,7 @@ const MAX_MONEY = 2147483647
  * Player sheet (Maestro GET /users/{publicKey}) and edition (PUT /users/{publicKey}).
  * Maestro only lets the "money" field be updated.
  */
-function EditUser({ user: initialUser, created, onBack }) {
+function EditUser({ user: initialUser, created, onBack, onSendGift }) {
     const [user, setUser] = useState(initialUser)
     const [money, setMoney] = useState(String(initialUser.money ?? ''))
     const [error, setError] = useState(null)
@@ -68,6 +68,7 @@ function EditUser({ user: initialUser, created, onBack }) {
     return (
         <Panel title={`Joueur ${user.publicKey}`}
             actions={<>
+                {onSendGift && <Button variant="ghost" onClick={() => onSendGift(user.publicKey)}>🎁 Envoyer un cadeau</Button>}
                 <Button variant="ghost" onClick={reload} disabled={busy}>{busy ? <Spinner /> : '↻ Recharger'}</Button>
                 <Button variant="ghost" onClick={onBack}>← Retour à la liste</Button>
             </>}>

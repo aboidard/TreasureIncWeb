@@ -111,7 +111,9 @@ export async function proxyToMaestro(res, { method = 'GET', path, body, extraOkS
         return sendError(res, 502, 'maestro_error', `Maestro a renvoyé une erreur ${response.status}${detail}`,
             { maestroStatus: response.status })
     }
-    return sendError(res, response.status, 'maestro_rejected', `Maestro a refusé la requête (${response.status}).`,
+    // Maestro tells why in { "message" } (e.g. the engine refusing a gift or a maintenance)
+    const reason = data && typeof data === 'object' && typeof data.message === 'string' ? ` : ${data.message}` : '.'
+    return sendError(res, response.status, 'maestro_rejected', `Maestro a refusé la requête (${response.status})${reason}`,
         { maestroStatus: response.status })
 }
 

@@ -1,0 +1,504 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { adminFetch, formatDate, formatValue } from '@/utils/adminApi'
+import { Button, ConfirmDialog, ErrorBanner, Panel, Spinner, SuccessBanner, inputClassName } from './ui'
+
+// the limits of the engine (Portal.java)
+const CODE = /^[a-z0-9_-]{1,40}$/
+const MAX_NAME = 100
+const MAX_IMAGE = 500
+const MAX_COST = 10000000
+/** 100 %, in thousandths of a percent: the rates are handled as whole thousandths, as the engine keeps them. */
+const TOTAL = 100000
+const RATE = /^\d{1,3}(?:[.,]\d{1,3})?$/
+
+const RANKS = ['SSS', 'SS', 'S', 'A', 'B', 'C', 'D']
+// the colors of the ranks in the client (CharacterRank in GameCharacter.cs)
+const RANK_COLORS = {
+    SSS: 'text-pink-400', SS: 'text-orange-500', S: 'text-yellow-300', A: 'text-purple-400',
+    B: 'text-blue-400', C: 'text-green-400', D: 'text-gray-400',
+}
+const CURRENCIES = [
+    { id: 'gems', label: 'Gemmes', unit: 'gemmes' },
+    { id: 'money', label: 'Or', unit: 'or' },
+]
+
+const EMPTY_PORTAL = { code: '', name: '', image: '', cost: 100, currency: 'gems', enabled: true, sortOrder: 0, characters: [] }
+
+const isUrl = text => /^https?:\/\//i.test(text || '')
+const currencyUnit = id => (CURRENCIES.find(c => c.id === id) || { unit: id }).unit
+
+/** A rate typed by the admin ("4,25") -> thousandths (4250); NaN when it is not a percent with 3 decimals at most. */
+function toThousandths(text) {
+    const t = String(text).trim()
+    if (!RATE.test(t)) return NaN
+    return Math.round(parseFloat(t.replace(',', '.')) * 1000)
+}
+
+/** 4250 -> "4.25" */
+function fromThousandths(n) {
+    return String(Number((n / 1000).toFixed(3)))
+}
+
+function percentText(n) {
+    return `${(n / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 3 })} %`
+}
+
+/**
+ * Shares out a total of thousandths between keys, by weights: each gets its share rounded down, then the thousandths
+ * left go one by one to the largest remainders, so that the sum is exactly the total.
+ */
+function shareOut(total, weights) {
+    const keys = Object.keys(weights)
+    const sum = keys.reduce((s, k) => s + weights[k], 0)
+    if (sum <= 0) return {}
+    const exact = keys.map(k => ({ k, v: total * weights[k] / sum }))
+    const result = Object.fromEntries(exact.map(({ k, v }) => [k, Math.floor(v)]))
+    let left = total - Object.values(result).reduce((s, v) => s + v, 0)
+    exact.sort((a, b) => (b.v - Math.floor(b.v)) - (a.v - Math.floor(a.v)))
+    for (let i = 0; left > 0; i = (i + 1) % exact.length, left--) result[exact[i].k] += 1
+    return result
+}
+
+function Field({ label, hint, children }) {
+    return (
+        <label className="flex flex-col gap-1">
+            <span className="text-sm text-gray-300">{label}</span>
+            {children}
+            {hint && <span className="text-xs text-gray-500">{hint}</span>}
+        </label>
+    )
+}
+
+/** What the client shows in place of the animated rings: the picture, or the rings when there is none. */
+function PortalVisual({ image, size = 'w-40 h-40' }) {
+    const [broken, setBroken] = useState(false)
+    useEffect(() => { setBroken(false) }, [image])
+    if (isUrl(image) && !broken) {
+        // eslint-disable-next-line @next/next/no-img-element
+        return <img src={image} alt="" className={`${size} object-contain`} onError={() => setBroken(true)} />
+    }
+    return (
+        <div className={`${size} rounded-full flex items-center justify-center text-center text-xs text-indigo-100 px-3`}
+            style={{ background: 'radial-gradient(circle, #ffffff 0%, #8c66ff 35%, rgba(140,102,255,0.25) 60%, transparent 70%)' }}>
+            {image ? (broken ? 'Image introuvable' : `Sprite « ${image} »`) : ''}
+        </div>
+    )
+}
+
+function StatusBadge({ enabled }) {
+    return enabled
+        ? <span className="bg-green-700 text-white text-xs rounded-full px-3 py-1">Visible des joueurs</span>
+        : <span className="bg-gray-600 text-white text-xs rounded-full px-3 py-1">Désactivé</span>
+}
+
+/** The chance of each rank of a portal, from the strongest. */
+function RankRates({ rates }) {
+    return (
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+            {(rates || []).map(r => (
+                <span key={r.rank}>
+                    <span className={`font-kenvector ${RANK_COLORS[r.rank] || ''}`}>{r.rank}</span>{' '}
+                    {r.percent.toLocaleString('fr-FR', { maximumFractionDigits: 3 })} %
+                </span>
+            ))}
+        </div>
+    )
+}
+
+function PortalList({ portals, onEdit, onCreate, onToggle, toggling }) {
+    return (
+        <Panel title="Portails d'invocation" actions={<Button onClick={onCreate}>Nouveau portail</Button>}>
+            {portals.length === 0
+                ? <p className="text-gray-400">Aucun portail : les joueurs ne peuvent rien invoquer.</p>
+                : <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {portals.map(p => (
+                        <div key={p.code} className={`flex gap-4 bg-gray-900 bg-opacity-70 rounded-lg p-4 ${p.enabled ? '' : 'opacity-70'}`}>
+                            <div className="flex-shrink-0"><PortalVisual image={p.image} size="w-24 h-24" /></div>
+                            <div className="flex flex-col gap-2 min-w-0 flex-grow">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <span className="font-kenvector text-lg">{p.name}</span>
+                                    <StatusBadge enabled={p.enabled} />
+                                </div>
+                                <div className="text-xs text-gray-500">{p.code} · ordre {p.sortOrder}
+                                    {p.updatedAt ? ` · modifié le ${formatDate(p.updatedAt)}` : ''}</div>
+                                <div className="text-sm">
+                                    {formatValue(p.cost)} {currencyUnit(p.currency)} le tirage · {(p.characters || []).length} personnages
+                                </div>
+                                <RankRates rates={p.rates} />
+                                <div className="flex gap-2 mt-1">
+                                    <Button onClick={() => onEdit(p)}>Modifier</Button>
+                                    <Button variant="ghost" disabled={toggling === p.code} onClick={() => onToggle(p)}>
+                                        {toggling === p.code ? <Spinner /> : p.enabled ? 'Désactiver' : 'Activer'}
+                                    </Button>
+                                </div>
+                            </div>
+                        </div>
+                    ))}
+                </div>}
+        </Panel>
+    )
+}
+
+/**
+ * The characters of the portal and their chance: every character of the game, ticked when it is in the portal.
+ * rates: {num: text typed}; a character is in the portal when it has a key.
+ */
+function CharacterRates({ catalog, rankRates, rates, setRates }) {
+    const [rankFilter, setRankFilter] = useState('')
+    const [search, setSearch] = useState('')
+
+    const selected = catalog.filter(c => rates[c.num] !== undefined)
+    const thousandths = Object.fromEntries(selected.map(c => [c.num, toThousandths(rates[c.num])]))
+    const total = Object.values(thousandths).reduce((s, v) => s + (Number.isNaN(v) ? 0 : v), 0)
+    const byRank = RANKS.map(rank => ({
+        rank,
+        count: selected.filter(c => c.rank === rank).length,
+        weight: selected.filter(c => c.rank === rank).reduce((s, c) => s + (Number.isNaN(thousandths[c.num]) ? 0 : thousandths[c.num]), 0),
+    }))
+
+    const visible = catalog.filter(c => (!rankFilter || c.rank === rankFilter)
+        && (!search.trim() || c.name.toLowerCase().includes(search.trim().toLowerCase()) || String(c.num) === search.trim()))
+
+    const toggle = c => setRates(r => {
+        const next = { ...r }
+        if (next[c.num] === undefined) next[c.num] = ''
+        else delete next[c.num]
+        return next
+    })
+    const selectAll = () => setRates(r => {
+        const next = { ...r }
+        visible.forEach(c => { if (next[c.num] === undefined) next[c.num] = '' })
+        return next
+    })
+    const selectNone = () => setRates(r => {
+        const next = { ...r }
+        visible.forEach(c => { delete next[c.num] })
+        return next
+    })
+    const apply = weights => setRates(r => {
+        const next = { ...r }
+        Object.entries(weights).forEach(([num, w]) => { next[num] = fromThousandths(w) })
+        return next
+    })
+    // the usual chance of each rank shared out equally between the characters of this rank; the ranks the portal
+    // does not have give their share to the others, in proportion
+    const byRankRates = () => {
+        const usual = Object.fromEntries((rankRates || []).map(r => [r.rank, r.percent]))
+        const present = RANKS.filter(rank => selected.some(c => c.rank === rank))
+        const perRank = shareOut(TOTAL, Object.fromEntries(present.map(rank => [rank, usual[rank] || 0])))
+        const weights = {}
+        present.forEach(rank => {
+            const chars = selected.filter(c => c.rank === rank)
+            Object.assign(weights, shareOut(perRank[rank] || 0, Object.fromEntries(chars.map(c => [c.num, 1]))))
+        })
+        apply(weights)
+    }
+    const equally = () => apply(shareOut(TOTAL, Object.fromEntries(selected.map(c => [c.num, 1]))))
+    const normalize = () => {
+        const valid = Object.fromEntries(Object.entries(thousandths).filter(([, v]) => !Number.isNaN(v) && v > 0))
+        apply(shareOut(TOTAL, valid))
+    }
+
+    return (
+        <fieldset className="border border-gray-700 rounded-md p-4">
+            <legend className="px-2 text-sm text-gray-300">Personnages et taux de drop</legend>
+            <div className="flex flex-wrap items-center gap-2 mb-3">
+                <Button variant="ghost" disabled={selected.length === 0} onClick={byRankRates}
+                    title="La chance habituelle de chaque rang (D 40 %, C 30 %, B 17 %, A 9 %, S 3 %, SS 0,9 %, SSS 0,1 %) partagée entre ses personnages">
+                    Répartir par rang
+                </Button>
+                <Button variant="ghost" disabled={selected.length === 0} onClick={equally}>Répartir également</Button>
+                <Button variant="ghost" disabled={total === 0} onClick={normalize}>Ramener à 100 %</Button>
+                <span className={`ml-auto font-kenvector ${total === TOTAL ? 'text-green-400' : 'text-red-300'}`}>
+                    Total : {percentText(total)}
+                </span>
+            </div>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs mb-3">
+                {byRank.filter(r => r.count > 0).map(r => (
+                    <span key={r.rank}>
+                        <span className={`font-kenvector ${RANK_COLORS[r.rank]}`}>{r.rank}</span> {percentText(r.weight)}
+                        <span className="text-gray-500"> ({r.count})</span>
+                    </span>
+                ))}
+                {selected.length === 0 && <span className="text-gray-400">Cochez les personnages du portail.</span>}
+            </div>
+            <div className="flex flex-wrap items-end gap-2 mb-3">
+                <input className={inputClassName} placeholder="Chercher un personnage" value={search} onChange={e => setSearch(e.target.value)} />
+                <select className={inputClassName} value={rankFilter} onChange={e => setRankFilter(e.target.value)}>
+                    <option value="">Tous les rangs</option>
+                    {RANKS.map(r => <option key={r} value={r}>{r}</option>)}
+                </select>
+                <Button variant="ghost" onClick={selectAll}>Tout cocher</Button>
+                <Button variant="ghost" onClick={selectNone}>Tout décocher</Button>
+                <span className="text-xs text-gray-500">{selected.length} / {catalog.length} personnages dans le portail</span>
+            </div>
+            <div className="overflow-x-auto max-h-[32rem] overflow-y-auto">
+                <table className="w-full text-sm">
+                    <thead className="sticky top-0 bg-gray-900">
+                        <tr className="text-left text-gray-400 border-b border-gray-700">
+                            <th className="py-2 pr-3 w-10" />
+                            <th className="py-2 pr-3">N°</th>
+                            <th className="py-2 pr-3">Personnage</th>
+                            <th className="py-2 pr-3">Rang</th>
+                            <th className="py-2 pr-3">Stats (for/con/agi/chance)</th>
+                            <th className="py-2 pr-3">Taux (%)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {visible.map(c => {
+                            const inPortal = rates[c.num] !== undefined
+                            const value = thousandths[c.num]
+                            const bad = inPortal && (Number.isNaN(value) || value <= 0)
+                            const s = c.stats || {}
+                            return (
+                                <tr key={c.num} className={`border-b border-gray-800 ${inPortal ? '' : 'text-gray-500'}`}>
+                                    <td className="py-1 pr-3">
+                                        <input type="checkbox" className="h-4 w-4" checked={inPortal} onChange={() => toggle(c)}
+                                            aria-label={`${c.name} dans le portail`} />
+                                    </td>
+                                    <td className="py-1 pr-3">{c.num}</td>
+                                    <td className="py-1 pr-3">{c.name}</td>
+                                    <td className={`py-1 pr-3 font-kenvector ${RANK_COLORS[c.rank]}`}>{c.rank}</td>
+                                    <td className="py-1 pr-3 text-xs">{[s.for, s.con, s.agi, s.luk].map(v => v ?? '—').join(' / ')}</td>
+                                    <td className="py-1 pr-3">
+                                        {inPortal &&
+                                            <input className={`${inputClassName} w-28 ${bad ? 'ring-2 ring-red-500' : ''}`} inputMode="decimal"
+                                                value={rates[c.num]} placeholder="0,000"
+                                                onChange={e => { const v = e.target.value; setRates(r => ({ ...r, [c.num]: v })) }} />}
+                                    </td>
+                                </tr>
+                            )
+                        })}
+                    </tbody>
+                </table>
+            </div>
+        </fieldset>
+    )
+}
+
+function PortalEditor({ initial, catalog, rankRates, multi, existingCodes, onSaved, onDeleted, onBack }) {
+    const creating = !initial.code
+    const [code, setCode] = useState(initial.code)
+    const [name, setName] = useState(initial.name || '')
+    const [image, setImage] = useState(initial.image || '')
+    const [cost, setCost] = useState(String(initial.cost ?? 100))
+    const [currency, setCurrency] = useState(initial.currency || 'gems')
+    const [enabled, setEnabled] = useState(initial.enabled !== false)
+    const [sortOrder, setSortOrder] = useState(String(initial.sortOrder ?? 0))
+    const [rates, setRates] = useState(() => Object.fromEntries((initial.characters || [])
+        .map(c => [c.num, fromThousandths(Math.round(c.rate * 1000))])))
+    const [saving, setSaving] = useState(false)
+    const [deleting, setDeleting] = useState(false)
+    const [confirmDelete, setConfirmDelete] = useState(false)
+    const [error, setError] = useState(null)
+
+    const costValue = /^\d+$/.test(cost.trim()) ? Number(cost.trim()) : NaN
+    const order = /^-?\d+$/.test(sortOrder.trim()) ? Number(sortOrder.trim()) : NaN
+    const entries = Object.entries(rates).map(([num, text]) => ({ num: Number(num), weight: toThousandths(text) }))
+    const total = entries.reduce((s, e) => s + (Number.isNaN(e.weight) ? 0 : e.weight), 0)
+    const badRate = entries.find(e => Number.isNaN(e.weight) || e.weight <= 0)
+    const nameOf = num => (catalog.find(c => c.num === num) || { name: `n° ${num}` }).name
+
+    const problem = !CODE.test(code) ? 'Le code fait 1 à 40 caractères : minuscules, chiffres, - ou _.'
+        : creating && existingCodes.includes(code) ? 'Un portail porte déjà ce code.'
+        : !name.trim() ? 'Le titre est obligatoire.'
+        : name.length > MAX_NAME ? `Le titre fait ${MAX_NAME} caractères au plus.`
+        : image.length > MAX_IMAGE ? `L'image fait ${MAX_IMAGE} caractères au plus.`
+        : Number.isNaN(costValue) || costValue > MAX_COST ? `Le coût est un entier de 0 à ${formatValue(MAX_COST)}.`
+        : Number.isNaN(order) ? "L'ordre est un entier."
+        : entries.length === 0 ? 'Le portail contient au moins un personnage.'
+        : badRate ? `Le taux de ${nameOf(badRate.num)} est un pourcentage au-dessus de 0, trois décimales au plus.`
+        : total !== TOTAL ? `Les taux font ${percentText(total)} au total au lieu de 100 % (« Ramener à 100 % » les ajuste).`
+        : null
+
+    const body = () => ({
+        name: name.trim(), image: image.trim() || null, cost: costValue, currency, enabled, sortOrder: order,
+        characters: entries.sort((a, b) => a.num - b.num).map(e => ({ num: e.num, rate: e.weight / 1000 })),
+    })
+
+    const save = async () => {
+        setSaving(true)
+        setError(null)
+        try {
+            const result = await adminFetch(`/portals/${encodeURIComponent(code)}`, { method: 'PUT', body: body() })
+            onSaved(result, creating ? 'Portail créé et enregistré en base.' : 'Portail enregistré en base.')
+        } catch (e) {
+            setError(e)
+        } finally {
+            setSaving(false)
+        }
+    }
+
+    const remove = async () => {
+        setConfirmDelete(false)
+        setDeleting(true)
+        setError(null)
+        try {
+            await adminFetch(`/portals/${encodeURIComponent(code)}`, { method: 'DELETE' })
+            onDeleted(code)
+        } catch (e) {
+            setError(e)
+            setDeleting(false)
+        }
+    }
+
+    return (
+        <Panel title={creating ? 'Nouveau portail' : `Portail « ${initial.name} »`}
+            actions={<>
+                {!creating && <StatusBadge enabled={initial.enabled} />}
+                <Button variant="ghost" onClick={onBack}>Retour à la liste</Button>
+            </>}>
+            <ErrorBanner error={error} />
+            <form className="flex flex-col gap-5" onSubmit={e => { e.preventDefault(); save() }}>
+                <label className="flex items-center gap-3 cursor-pointer select-none">
+                    <input type="checkbox" className="h-5 w-5" checked={enabled} onChange={e => setEnabled(e.target.checked)} />
+                    <span className="font-kenvector">{enabled ? 'Portail activé' : 'Portail désactivé'}</span>
+                    <span className="text-xs text-gray-500">seuls les portails activés sont montrés aux joueurs</span>
+                </label>
+
+                <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-6">
+                    <div className="flex flex-col gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Field label="Code (identifiant)" hint={creating ? 'Minuscules, chiffres, - ou _ ; ne change plus ensuite.' : 'Ne change pas.'}>
+                                <input className={inputClassName} value={code} disabled={!creating} maxLength={40}
+                                    placeholder="masterpack2" onChange={e => setCode(e.target.value.toLowerCase())} />
+                            </Field>
+                            <Field label="Titre">
+                                <input className={inputClassName} value={name} maxLength={MAX_NAME} placeholder="Masterpack vol. 2"
+                                    onChange={e => setName(e.target.value)} />
+                            </Field>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <Field label="Coût d'un tirage" hint={`x${multi} : ${Number.isNaN(costValue) ? '—' : formatValue(costValue * multi)} ${currencyUnit(currency)}`}>
+                                <input type="number" min={0} max={MAX_COST} step="1" className={inputClassName} value={cost}
+                                    onChange={e => setCost(e.target.value)} />
+                            </Field>
+                            <Field label="Monnaie">
+                                <div className="flex gap-2">
+                                    {CURRENCIES.map(c => (
+                                        <button key={c.id} type="button" onClick={() => setCurrency(c.id)}
+                                            className={`px-4 py-2 rounded-md text-sm ${currency === c.id ? 'bg-gray-500 ring-2 ring-black' : 'bg-gray-900 text-gray-300 hover:bg-gray-700'}`}>
+                                            {c.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </Field>
+                            <Field label="Ordre d'affichage" hint="Les portails sont montrés par ordre croissant.">
+                                <input type="number" step="1" className={inputClassName} value={sortOrder} onChange={e => setSortOrder(e.target.value)} />
+                            </Field>
+                        </div>
+                        <Field label="Image du portail"
+                            hint="URL d'une image (https://…, PNG transparent de préférence) ou nom d'un sprite du client (Resources/Portals/<nom>). Vide : les anneaux bleus animés.">
+                            <input className={inputClassName} value={image} maxLength={MAX_IMAGE}
+                                placeholder="https://treasure-inc.fr/portals/masterpack2.png" onChange={e => setImage(e.target.value)} />
+                        </Field>
+                    </div>
+                    <div className="flex flex-col items-center gap-2">
+                        <span className="text-sm text-gray-300">Aperçu dans le jeu</span>
+                        <div className="bg-gray-900 rounded-lg p-3"><PortalVisual image={image.trim()} /></div>
+                    </div>
+                </div>
+
+                <CharacterRates catalog={catalog} rankRates={rankRates} rates={rates} setRates={setRates} />
+
+                {problem && <p className="text-red-300 text-sm">{problem}</p>}
+                <div className="flex flex-wrap gap-3 justify-between">
+                    <Button type="submit" disabled={saving || !!problem}>
+                        {saving ? <><Spinner className="mr-2" />Enregistrement…</> : creating ? 'Créer le portail' : 'Enregistrer'}
+                    </Button>
+                    {!creating &&
+                        <Button variant="danger" disabled={deleting} onClick={() => setConfirmDelete(true)}>
+                            {deleting ? <><Spinner className="mr-2" />Suppression…</> : 'Supprimer'}
+                        </Button>}
+                </div>
+            </form>
+            <ConfirmDialog open={confirmDelete} danger title="Supprimer le portail ?" confirmLabel="Supprimer"
+                onConfirm={remove} onCancel={() => setConfirmDelete(false)}>
+                « {initial.name} » disparaîtra du jeu ; les personnages déjà invoqués restent aux joueurs.
+                Pour le retirer sans le perdre, désactivez-le plutôt.
+            </ConfirmDialog>
+        </Panel>
+    )
+}
+
+/** The summoning portals (Maestro /admin/portals): list, creation, edition, activation. */
+export default function Portals() {
+    const [data, setData] = useState(null)
+    const [editing, setEditing] = useState(null)
+    const [error, setError] = useState(null)
+    const [loading, setLoading] = useState(false)
+    const [toggling, setToggling] = useState(null)
+    const [message, setMessage] = useState(null)
+
+    const load = useCallback(async () => {
+        setLoading(true)
+        try {
+            setData(await adminFetch('/portals'))
+            setError(null)
+        } catch (e) {
+            setError(e)
+        } finally {
+            setLoading(false)
+        }
+    }, [])
+
+    useEffect(() => { load() }, [load])
+
+    const portals = useMemo(() => (data && data.portals) || [], [data])
+
+    const replace = saved => setData(d => {
+        const others = (d.portals || []).filter(p => p.code !== saved.code)
+        const sorted = [...others, saved].sort((a, b) => a.sortOrder - b.sortOrder || a.code.localeCompare(b.code))
+        return { ...d, portals: sorted }
+    })
+
+    const toggle = async p => {
+        setToggling(p.code)
+        setError(null)
+        setMessage(null)
+        try {
+            const saved = await adminFetch(`/portals/${encodeURIComponent(p.code)}`, {
+                method: 'PUT',
+                body: {
+                    name: p.name, image: p.image || null, cost: p.cost, currency: p.currency, enabled: !p.enabled,
+                    sortOrder: p.sortOrder, characters: p.characters,
+                },
+            })
+            replace(saved)
+            setMessage(`« ${saved.name} » ${saved.enabled ? 'activé' : 'désactivé'}.`)
+        } catch (e) {
+            setError(e)
+        } finally {
+            setToggling(null)
+        }
+    }
+
+    return (
+        <div>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <span className="text-gray-400 text-sm">
+                    Enregistré tout de suite en base par le moteur ; chaque instance le voit en 30 s au plus.
+                </span>
+                {!editing &&
+                    <Button variant="ghost" disabled={loading} onClick={load}>
+                        {loading ? <><Spinner className="mr-2" />Chargement…</> : 'Actualiser'}
+                    </Button>}
+            </div>
+            <ErrorBanner error={error} onRetry={editing ? undefined : load} />
+            <SuccessBanner>{message}</SuccessBanner>
+            {data && (editing
+                ? <PortalEditor key={editing.code || 'new'} initial={editing} catalog={data.characters || []}
+                    rankRates={data.rankRates} multi={data.multi || 10} existingCodes={portals.map(p => p.code)}
+                    onBack={() => { setEditing(null); setMessage(null) }}
+                    onSaved={(saved, text) => { replace(saved); setEditing(saved); setMessage(text) }}
+                    onDeleted={code => {
+                        setData(d => ({ ...d, portals: (d.portals || []).filter(p => p.code !== code) }))
+                        setEditing(null)
+                        setMessage('Portail supprimé.')
+                    }} />
+                : <PortalList portals={portals} toggling={toggling} onToggle={toggle}
+                    onEdit={p => { setMessage(null); setEditing(p) }}
+                    onCreate={() => { setMessage(null); setEditing({ ...EMPTY_PORTAL }) }} />)}
+        </div>
+    )
+}

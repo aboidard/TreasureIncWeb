@@ -7,6 +7,7 @@ import Maintenance from './Maintenance'
 import Gifts from './Gifts'
 import Events from './Events'
 import Portals from './Portals'
+import Characters from './Characters'
 
 const TABS = [
     { id: 'dashboard', label: 'Tableau de bord' },
@@ -15,6 +16,7 @@ const TABS = [
     { id: 'gifts', label: 'Cadeaux' },
     { id: 'events', label: 'Évènements' },
     { id: 'portals', label: 'Portails' },
+    { id: 'characters', label: 'Personnages' },
     { id: 'maintenance', label: 'Maintenance' },
 ]
 
@@ -49,6 +51,7 @@ function Admin() {
             {tab === 'gifts' && <Gifts key={giftTarget || 'new'} initialPublicKey={giftTarget} />}
             {tab === 'events' && <Events />}
             {tab === 'portals' && <Portals />}
+            {tab === 'characters' && <Characters />}
             {tab === 'maintenance' && <Maintenance />}
         </div>
     )

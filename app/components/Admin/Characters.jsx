@@ -79,7 +79,8 @@ function levelStats(base, pointsPerLevel, level) {
 function reached(tiers, duplicates) {
     const done = tiers.filter(t => t.duplicates <= duplicates)
     return {
-        percent: done.filter(t => t.statsPercent != null).reduce((s, t) => s + t.statsPercent, 0),
+        percent: done.filter(t => t.statsPercent != null)
+            .reduce((sum, t) => sum + Math.round(t.statsPercent * 100), 0) / 100,
         skills: done.filter(t => t.skill).map(t => t.skill),
     }
 }

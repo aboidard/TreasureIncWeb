@@ -132,6 +132,15 @@ const SORTS = {
     stats: (a, b) => totalStats(b.stats) - totalStats(a.stats) || a.num - b.num,
 }
 
+function Header({ id, sort, setSort, children }) {
+    return (
+        <th className="py-2 pr-3">
+            <button type="button" onClick={() => setSort(id)}
+                className={`hover:text-white ${sort === id ? 'text-white underline' : ''}`}>{children}</button>
+        </th>
+    )
+}
+
 function CharacterList({ characters, onEdit }) {
     const [search, setSearch] = useState('')
     const [rankFilter, setRankFilter] = useState('')
@@ -149,13 +158,6 @@ function CharacterList({ characters, onEdit }) {
             return !q || c.name.toLowerCase().includes(q) || String(c.num) === q
         })
         .sort(SORTS[sort])
-
-    const Header = ({ id, children }) => (
-        <th className="py-2 pr-3">
-            <button type="button" onClick={() => setSort(id)}
-                className={`hover:text-white ${sort === id ? 'text-white underline' : ''}`}>{children}</button>
-        </th>
-    )
 
     return (
         <Panel title="Personnages du jeu">
@@ -176,10 +178,10 @@ function CharacterList({ characters, onEdit }) {
                     <thead>
                         <tr className="text-left text-gray-400 border-b border-gray-700">
                             <th className="py-2 pr-3" />
-                            <Header id="num">N°</Header>
-                            <Header id="name">Personnage</Header>
-                            <Header id="rank">Rang</Header>
-                            <Header id="stats">Stats niv. 1 (for/con/agi/chance)</Header>
+                            <Header id="num" sort={sort} setSort={setSort}>N°</Header>
+                            <Header id="name" sort={sort} setSort={setSort}>Personnage</Header>
+                            <Header id="rank" sort={sort} setSort={setSort}>Rang</Header>
+                            <Header id="stats" sort={sort} setSort={setSort}>Stats niv. 1 (for/con/agi/chance)</Header>
                             <th className="py-2 pr-3">Compétences</th>
                             <th className="py-2 pr-3">Doublons</th>
                             <th className="py-2 pr-3" />
@@ -388,13 +390,16 @@ function StatTiers({ form, setForm, rankTiers }) {
 
     // the tiers of the rank by default; the skill tiers keep the skills already chosen, in order
     const applyRank = () => setForm(f => {
-        const chosen = [...f.skillTiers].sort((a, b) => intOf(a.duplicates) - intOf(b.duplicates)).map(t => t.skill)
+        const chosen = [...f.skillTiers].sort((a, b) => intOf(a.duplicates) - intOf(b.duplicates))
         const skillSlots = rankTiers.filter(t => 'skill' in t)
         return {
             ...f,
             statTiers: rankTiers.filter(t => t.statsPercent != null)
                 .map(t => ({ duplicates: String(t.duplicates), percent: String(t.statsPercent).replace('.', ',') })),
-            skillTiers: skillSlots.map((t, i) => ({ duplicates: String(t.duplicates), skill: chosen[i] || '' })),
+            skillTiers: [
+                ...skillSlots.map((t, i) => ({ duplicates: String(t.duplicates), skill: chosen[i]?.skill || '' })),
+                ...chosen.slice(skillSlots.length),
+            ],
         }
     })
 
@@ -472,9 +477,10 @@ function CharacterEditor({ initial, data, sprites, onSaved, onBack }) {
     }
 
     return (
-        <Panel title={`${initial.num}. ${initial.name}`} actions={<Button variant="ghost" onClick={onBack}>Retour à la liste</Button>}>
+        <Panel title={`${initial.num}. ${initial.name}`} actions={<Button variant="ghost" disabled={saving} onClick={onBack}>Retour à la liste</Button>}>
             <ErrorBanner error={error} />
-            <form className="flex flex-col gap-5" onSubmit={e => { e.preventDefault(); save() }}>
+            <form onSubmit={e => { e.preventDefault(); if (!saving && !problem) save() }}>
+                <fieldset disabled={saving} className="flex flex-col gap-5">
                 <fieldset className="border border-gray-700 rounded-md p-4">
                     <legend className="px-2 text-sm text-gray-300">Informations de base</legend>
                     <div className="grid grid-cols-1 md:grid-cols-[auto_1fr] gap-6">
@@ -526,6 +532,7 @@ function CharacterEditor({ initial, data, sprites, onSaved, onBack }) {
                     </Button>
                     <Button variant="ghost" disabled={saving} onClick={() => { setForm(toForm(initial)); setError(null) }}>Annuler les changements</Button>
                 </div>
+                </fieldset>
             </form>
         </Panel>
     )

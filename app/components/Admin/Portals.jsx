@@ -12,6 +12,10 @@ const TOTAL = 100000
 const RATE = /^\d{1,3}(?:[.,]\d{1,3})?$/
 
 const RANKS = ['SSS', 'SS', 'S', 'A', 'B', 'C', 'D']
+/** The chance of each S, SS and SSS character with the automatic computation, in thousandths: 1 %, 0.5 %, 0.1 %. */
+const FIXED_RATES = { S: 1000, SS: 500, SSS: 100 }
+/** The weight of a character of the other ranks with the automatic computation, when Maestro gives no usual rates. */
+const DEFAULT_RANK_WEIGHTS = { A: 9, B: 17, C: 30, D: 40 }
 // the colors of the ranks in the client (CharacterRank in GameCharacter.cs)
 const RANK_COLORS = {
     SSS: 'text-pink-400', SS: 'text-orange-500', S: 'text-yellow-300', A: 'text-purple-400',
@@ -180,39 +184,71 @@ function CharacterRates({ catalog, rankRates, rates, setRates }) {
         Object.entries(weights).forEach(([num, w]) => { next[num] = fromThousandths(w) })
         return next
     })
-    // the usual chance of each rank shared out equally between the characters of this rank; the ranks the portal
-    // does not have give their share to the others, in proportion
-    const byRankRates = () => {
-        const usual = Object.fromEntries((rankRates || []).map(r => [r.rank, r.percent]))
-        const present = RANKS.filter(rank => selected.some(c => c.rank === rank))
-        const perRank = shareOut(TOTAL, Object.fromEntries(present.map(rank => [rank, usual[rank] || 0])))
-        const weights = {}
-        present.forEach(rank => {
-            const chars = selected.filter(c => c.rank === rank)
-            Object.assign(weights, shareOut(perRank[rank] || 0, Object.fromEntries(chars.map(c => [c.num, 1]))))
-        })
+    // what the S, SS and SSS leave of 100 %, shared out between the other characters, each weighted by the usual
+    // chance of its rank
+    const shareRest = (others, rest) => {
+        const usual = { ...DEFAULT_RANK_WEIGHTS, ...Object.fromEntries((rankRates || []).map(r => [r.rank, r.percent])) }
+        return shareOut(rest, Object.fromEntries(others.map(c => [c.num, usual[c.rank] || 1])))
+    }
+    // S, SS and SSS get a fixed chance each; the rest is shared out between the other characters, each weighted by
+    // the usual chance of its rank
+    const [autoNote, setAutoNote] = useState(null)
+    const autoRates = () => {
+        const fixed = selected.filter(c => FIXED_RATES[c.rank] !== undefined)
+        const others = selected.filter(c => FIXED_RATES[c.rank] === undefined)
+        const fixedTotal = fixed.reduce((s, c) => s + FIXED_RATES[c.rank], 0)
+        if (fixedTotal > TOTAL) {
+            setAutoNote(`Les taux fixes des S, SS et SSS font déjà ${percentText(fixedTotal)} : retirez-en du portail.`)
+            return
+        }
+        if (others.length === 0 && fixedTotal < TOTAL) {
+            setAutoNote(`Sans personnage de rang A à D, les taux fixes ne font que ${percentText(fixedTotal)} : ajoutez-en au portail.`)
+            return
+        }
+        const weights = Object.fromEntries(fixed.map(c => [c.num, FIXED_RATES[c.rank]]))
+        Object.assign(weights, shareRest(others, TOTAL - fixedTotal))
+        setAutoNote(null)
         apply(weights)
     }
     const equally = () => apply(shareOut(TOTAL, Object.fromEntries(selected.map(c => [c.num, 1]))))
+    // keeps the rates of the S, SS and SSS as typed: only the other ranks are computed again
     const normalize = () => {
-        const valid = Object.fromEntries(Object.entries(thousandths).filter(([, v]) => !Number.isNaN(v) && v > 0))
-        apply(shareOut(TOTAL, valid))
+        const kept = selected.filter(c => FIXED_RATES[c.rank] !== undefined)
+        const others = selected.filter(c => FIXED_RATES[c.rank] === undefined)
+        if (kept.some(c => !(thousandths[c.num] > 0))) {
+            setAutoNote('Saisissez d\'abord le taux de chaque S, SS et SSS (ou utilisez « Calcul auto »).')
+            return
+        }
+        const rest = TOTAL - kept.reduce((s, c) => s + thousandths[c.num], 0)
+        // each of the other characters needs a thousandth at least
+        if (others.length === 0 ? rest !== 0 : rest < others.length) {
+            setAutoNote(others.length === 0
+                ? 'Sans personnage de rang A à D, impossible d\'atteindre 100 % sans toucher aux S, SS et SSS.'
+                : `Les S, SS et SSS font ${percentText(TOTAL - rest)} : baissez leurs taux.`)
+            return
+        }
+        setAutoNote(null)
+        apply(shareRest(others, rest))
     }
 
     return (
         <fieldset className="border border-gray-700 rounded-md p-4">
             <legend className="px-2 text-sm text-gray-300">Personnages et taux de drop</legend>
             <div className="flex flex-wrap items-center gap-2 mb-3">
-                <Button variant="ghost" disabled={selected.length === 0} onClick={byRankRates}
-                    title="La chance habituelle de chaque rang (D 40 %, C 30 %, B 17 %, A 9 %, S 3 %, SS 0,9 %, SSS 0,1 %) partagée entre ses personnages">
-                    Répartir par rang
+                <Button variant="ghost" disabled={selected.length === 0} onClick={autoRates}
+                    title="SSS 0,1 %, SS 0,5 % et S 1 % par personnage ; le reste partagé entre les autres, pondéré par rang (D 40, C 30, B 17, A 9)">
+                    Calcul auto
                 </Button>
                 <Button variant="ghost" disabled={selected.length === 0} onClick={equally}>Répartir également</Button>
-                <Button variant="ghost" disabled={total === 0} onClick={normalize}>Ramener à 100 %</Button>
+                <Button variant="ghost" disabled={selected.length === 0} onClick={normalize}
+                    title="Garde les taux des S, SS et SSS ; le reste est partagé entre les autres, pondéré par rang">
+                    Ramener à 100 %
+                </Button>
                 <span className={`ml-auto font-kenvector ${total === TOTAL ? 'text-green-400' : 'text-red-300'}`}>
                     Total : {percentText(total)}
                 </span>
             </div>
+            {autoNote && <p className="text-red-300 text-sm mb-3">{autoNote}</p>}
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs mb-3">
                 {byRank.filter(r => r.count > 0).map(r => (
                     <span key={r.rank}>

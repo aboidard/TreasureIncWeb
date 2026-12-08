@@ -22,7 +22,11 @@ export class ApiNotFoundError extends ApiError {
 export async function apiFetch(endpoint, options = {}) {
     const { limit, page } = options
     if (!endpoint.startsWith("/")) endpoint = "/" + endpoint
-    let url = new URL(config.chestHostUrl + endpoint)
+    // a host configured without a scheme ("localhost:8081") takes the one of the page
+    const host = /^https?:\/\//.test(config.chestHostUrl)
+        ? config.chestHostUrl
+        : `${window.location.protocol}//${config.chestHostUrl}`
+    let url = new URL(host + endpoint)
     let params = { limit: limit, page: page }
     url.search = new URLSearchParams(params).toString();
     const response = await fetch(url, {

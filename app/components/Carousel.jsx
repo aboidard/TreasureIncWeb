@@ -34,8 +34,9 @@ const Carousel = ({ slides }) => {
                             <div className="embla__slide__inner">
                                 <Image
                                     className="embla__slide__img"
-                                    src={element}
-                                    alt={"Screen" + index}
+                                    src={element.image}
+                                    alt={element.alt}
+                                    sizes="260px"
                                 />
                             </div>
                         </div>

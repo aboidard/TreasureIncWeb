@@ -3,11 +3,14 @@ import Container from '@/components/Container'
 import GetItButton from '@/components/GetItButton'
 import Carousel from '@/components/Carousel'
 import { useToggle } from '@/hooks/toggle'
-import screenShot1 from '@/public/screenshots/treasure_inc_screen_1.png'
-import screenShot2 from '@/public/screenshots/treasure_inc_screen_2.png'
-import screenShot3 from '@/public/screenshots/treasure_inc_screen_3.png'
-import screenShot4 from '@/public/screenshots/treasure_inc_screen_4.png'
-import screenShot5 from '@/public/screenshots/treasure_inc_screen_5.png'
+import expeditions from '@/public/screenshots/01_expeditions_combats.png'
+import team from '@/public/screenshots/02_equipe_equipement.png'
+import summon from '@/public/screenshots/03_invocation_personnage.png'
+import recruitment from '@/public/screenshots/04_recrutement_collection.png'
+import inventory from '@/public/screenshots/05_inventaire.png'
+import forge from '@/public/screenshots/06_forge.png'
+import map from '@/public/screenshots/07_carte_expedition.png'
+import office from '@/public/screenshots/08_bureau.png'
 import ACB_G from '@/public/classifications/ACB_G.png'
 import CLASS_IND_L from '@/public/classifications/CLASS_IND_L.png'
 import ESRB_EVERYONE from '@/public/classifications/ESRB_EVERYONE.png'
@@ -21,7 +24,16 @@ import Classifications from '@/app/components/Classifications'
 
 export default function Home() {
 
-  const slides = [screenShot1, screenShot2, screenShot3, screenShot4, screenShot5]
+  const slides = [
+    { image: expeditions, alt: "Expeditions and fights" },
+    { image: team, alt: "Team and equipment" },
+    { image: summon, alt: "Summoning a character" },
+    { image: recruitment, alt: "Recruitment and collection" },
+    { image: inventory, alt: "Inventory" },
+    { image: forge, alt: "Forge" },
+    { image: map, alt: "Expedition map" },
+    { image: office, alt: "Your office" },
+  ]
   const classifications = [
     { image: ACB_G, url: "https://www.classification.gov.au/" },
     { image: CLASS_IND_L, url: "https://www.gov.br/mj/pt-br/assuntos/seus-direitos/classificacao-1" },

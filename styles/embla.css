@@ -40,19 +40,12 @@
 .embla__slide__inner {
   position: relative;
   overflow: hidden;
-  height: 548px;
 }
 
 .embla__slide__img {
-  position: absolute;
   display: block;
-  top: 50%;
-  left: 50%;
-  width: auto;
-  min-height: 100%;
-  min-width: 100%;
-  max-width: none;
-  
+  width: 100%;
+  height: auto;
 }
 
 .embla__button {

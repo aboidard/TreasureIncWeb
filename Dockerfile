@@ -40,6 +40,8 @@ COPY .env.production .
 # Execute script
 RUN apk add --no-cache --upgrade bash
 RUN ["chmod", "+x", "./entrypoint.sh"]
+# entrypoint.sh rewrites server.js in place (sed -i creates its temporary file in /app)
+RUN chown nextjs /app /app/server.js
 ENTRYPOINT ["./entrypoint.sh"]
 
 USER nextjs

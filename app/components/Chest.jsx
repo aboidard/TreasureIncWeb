@@ -12,7 +12,7 @@ function Chest() {
     return (
         <div className="flex flex-col justify-center">
             <SearchUser setIdUser={setIdUser} defaultId={defaultId} />
-            {idUser && <ItemsList idUser={idUser} />}
+            {idUser && <ItemsList key={idUser} idUser={idUser} />}
         </div>)
 }
 

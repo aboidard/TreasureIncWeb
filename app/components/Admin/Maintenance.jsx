@@ -1,24 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { adminFetch, formatDate } from '@/utils/adminApi'
+import { adminFetch, formatDate, fromLocalInput, toLocalInput } from '@/utils/adminApi'
 import { Button, ConfirmDialog, ErrorBanner, Panel, Spinner, SuccessBanner, inputClassName } from './ui'
 
 const MAX_REASON = 500
-
-/** ISO-8601 (UTC) -> value of a datetime-local input, in the time zone of the browser. */
-function toLocalInput(iso) {
-    if (!iso) return ''
-    const d = new Date(iso)
-    if (Number.isNaN(d.getTime())) return ''
-    const pad = n => String(n).padStart(2, '0')
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
-
-/** Value of a datetime-local input (time zone of the browser) -> ISO-8601 UTC, null when empty. */
-function fromLocalInput(value) {
-    if (!value) return null
-    const d = new Date(value)
-    return Number.isNaN(d.getTime()) ? null : d.toISOString()
-}
 
 function StatusBadge({ maintenance }) {
     if (!maintenance) return null

@@ -1,6 +1,15 @@
 #Treasure inc.
 # visit www.treasure-inc.fr
 
+## Page chest (`/chest`)
+
+Le moteur stocke pour un objet des clés (`noun.babiole`, `adj.terne`, `item.desc.common.15`) et non du texte. La page les
+affiche en anglais avec `data/itemTexts.json`, tiré du `strings.csv` du client Unity :
+
+```shell
+node scripts/sync-item-texts.js   # à relancer quand le client gagne un nom, un adjectif ou une description
+```
+
 ## Page d'administration (`/admin`)
 
 La page `/admin` est l'interface web de **Maestro**, le service d'administration de Treasure Inc.

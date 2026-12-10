@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { adminFetch } from '@/utils/adminApi'
-import { Button, ErrorBanner, Panel, Spinner, SuccessBanner, inputClassName } from './ui'
+import { Button, ErrorBanner, Panel, Spinner, SuccessBanner, LangRow, TranslatedField, inputClassName } from './ui'
 
 // the limits of the engine (CharacterCatalog.java)
 const MAX_NAME = 100
@@ -223,6 +223,7 @@ function CharacterList({ characters, onEdit }) {
 function toForm(c) {
     return {
         name: c.name || '',
+        nameEn: c.nameEn || '',
         rank: c.rank || 'D',
         sprite: c.sprite || '',
         stats: Object.fromEntries(STATS.map(({ key }) => [key, String(c.stats?.[key] ?? 0)])),
@@ -463,7 +464,7 @@ function CharacterEditor({ initial, data, sprites, onSaved, onBack }) {
         setError(null)
         try {
             const body = {
-                name: form.name.trim(), rank: form.rank, sprite: form.sprite || null,
+                name: form.name.trim(), nameEn: form.nameEn.trim() || null, rank: form.rank, sprite: form.sprite || null,
                 stats: Object.fromEntries(STATS.map(({ key }) => [key, intOf(form.stats[key])])),
                 skills: form.skills, tiers: tiersOf(form),
             }
@@ -486,11 +487,17 @@ function CharacterEditor({ initial, data, sprites, onSaved, onBack }) {
                     <legend className="px-2 text-sm text-gray-300">Informations de base</legend>
                     <div className="grid grid-cols-1 md:grid-cols-[auto_1fr] gap-6">
                         <div className="bg-gray-900 rounded-lg p-3 flex items-center justify-center"><Sprite sprite={form.sprite} size="w-24 h-32" /></div>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <Field label="Nom">
-                                <input className={inputClassName} value={form.name} maxLength={MAX_NAME}
-                                    onChange={e => { const v = e.target.value; setForm(f => ({ ...f, name: v })) }} />
-                            </Field>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <TranslatedField label="Nom" hint="Anglais facultatif. Vide : le jeu en anglais le traduit s'il le connaît, sinon affiche le français." className="md:col-span-2">
+                                <LangRow lang="FR">
+                                    <input className={inputClassName} value={form.name} maxLength={MAX_NAME}
+                                        onChange={e => { const v = e.target.value; setForm(f => ({ ...f, name: v })) }} />
+                                </LangRow>
+                                <LangRow lang="EN">
+                                    <input className={inputClassName} value={form.nameEn} maxLength={MAX_NAME}
+                                        onChange={e => { const v = e.target.value; setForm(f => ({ ...f, nameEn: v })) }} />
+                                </LangRow>
+                            </TranslatedField>
                             <Field label="Rareté" hint="Change aussi les points gagnés par niveau.">
                                 <select className={`${inputClassName} font-kenvector ${RANK_COLORS[form.rank]}`} value={form.rank}
                                     onChange={e => { const v = e.target.value; setForm(f => ({ ...f, rank: v })) }}>
@@ -504,7 +511,7 @@ function CharacterEditor({ initial, data, sprites, onSaved, onBack }) {
                                     {spriteChoices.map(s => <option key={s} value={s}>{s}</option>)}
                                 </select>
                             </Field>
-                            <span className="text-xs text-gray-500 md:col-span-3">N° {initial.num} : il ne change pas (le client et les joueurs le connaissent).</span>
+                            <span className="text-xs text-gray-500 md:col-span-2">N° {initial.num} : il ne change pas (le client et les joueurs le connaissent).</span>
                         </div>
                     </div>
                 </fieldset>

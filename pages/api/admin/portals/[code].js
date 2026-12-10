@@ -3,7 +3,7 @@ import { adminHandler, proxyToMaestro } from '@/utils/maestro'
 const CODE = /^[a-z0-9_-]{1,40}$/
 
 // PUT /api/admin/portals/:code -> Maestro PUT /admin/portals/{code}: creates or replaces the portal, written at once to
-// PostgreSQL by the engine. body: { name, image, cost, currency ('gems' | 'money'), enabled, sortOrder,
+// PostgreSQL by the engine. body: { name, nameEn, image, cost, currency ('gems' | 'money'), enabled, sortOrder,
 // characters: [{ num, rate }] } (rate in percent, 3 decimals at most, 100 in all); the engine answers 400 with the reason.
 // DELETE /api/admin/portals/:code -> Maestro DELETE /admin/portals/{code}
 export default adminHandler(['PUT', 'DELETE'], (req, res) => {
@@ -13,10 +13,10 @@ export default adminHandler(['PUT', 'DELETE'], (req, res) => {
     }
     const path = `/admin/portals/${encodeURIComponent(code)}`
     if (req.method === 'DELETE') return proxyToMaestro(res, { method: 'DELETE', path })
-    const { name, image, cost, currency, enabled, sortOrder, characters } = req.body || {}
+    const { name, nameEn, image, cost, currency, enabled, sortOrder, characters } = req.body || {}
     return proxyToMaestro(res, {
         method: 'PUT',
         path,
-        body: { name, image: image ?? null, cost, currency, enabled, sortOrder, characters },
+        body: { name, nameEn: nameEn ?? null, image: image ?? null, cost, currency, enabled, sortOrder, characters },
     })
 })

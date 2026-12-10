@@ -87,4 +87,35 @@ export function ConfirmDialog({ open, title, children, confirmLabel = 'Confirmer
     )
 }
 
+/**
+ * A text the game shows in several languages: the group label, then one row per language,
+ * a small language badge on the left and the full-width field on the right.
+ *
+ *   <TranslatedField label="Titre">
+ *       <LangRow lang="FR"><input … /></LangRow>
+ *       <LangRow lang="EN"><input … /></LangRow>
+ *   </TranslatedField>
+ */
+export function TranslatedField({ label, hint, className = '', children }) {
+    return (
+        <div role="group" aria-label={label} className={`flex flex-col gap-2 ${className}`}>
+            <span className="text-sm text-gray-300">{label}</span>
+            {children}
+            {hint && <span className="text-xs text-gray-500">{hint}</span>}
+        </div>
+    )
+}
+
+export function LangRow({ lang, note, children }) {
+    return (
+        <label className="flex items-start gap-3">
+            <span className="w-8 h-9 shrink-0 flex items-center justify-center text-xs font-semibold text-gray-300 select-none">{lang}</span>
+            <span className="flex-1 min-w-0 flex flex-col gap-1">
+                {children}
+                {note && <span className="text-xs text-gray-500 self-end">{note}</span>}
+            </span>
+        </label>
+    )
+}
+
 export const inputClassName = 'py-2 px-3 text-white bg-gray-900 rounded-md focus:outline-none text-sm focus:bg-white focus:text-gray-900'

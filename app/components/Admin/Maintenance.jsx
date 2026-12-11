@@ -88,7 +88,7 @@ function MaintenancePanel({ settings, onSaved }) {
                     </LangRow>
                     <LangRow lang="EN" note={`${reasonEn.length} / ${MAX_REASON}`}>
                         <textarea className={inputClassName} rows={3} maxLength={MAX_REASON} value={reasonEn}
-                            placeholder="Server update, back around 2 pm."
+                            placeholder={reason.trim() || 'Server update, back around 2 pm.'}
                             onChange={e => setReasonEn(e.target.value)} />
                     </LangRow>
                 </TranslatedField>

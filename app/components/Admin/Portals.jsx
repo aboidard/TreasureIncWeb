@@ -401,13 +401,13 @@ function PortalEditor({ initial, catalog, rankRates, multi, existingCodes, onSav
                                     placeholder="masterpack2" onChange={e => setCode(e.target.value.toLowerCase())} />
                             </Field>
                         </div>
-                        <TranslatedField label="Titre" hint="Anglais facultatif. Vide : le jeu en anglais le traduit s'il le connaît, sinon affiche le français.">
+                        <TranslatedField label="Titre" hint="Anglais facultatif. Vide : les joueurs en anglais lisent le texte français.">
                             <LangRow lang="FR">
                                 <input className={inputClassName} value={name} maxLength={MAX_NAME} placeholder="Masterpack vol. 2"
                                     onChange={e => setName(e.target.value)} />
                             </LangRow>
                             <LangRow lang="EN">
-                                <input className={inputClassName} value={nameEn} maxLength={MAX_NAME} placeholder="Masterpack vol. 2"
+                                <input className={inputClassName} value={nameEn} maxLength={MAX_NAME} placeholder={name.trim() || 'Masterpack vol. 2'}
                                     onChange={e => setNameEn(e.target.value)} />
                             </LangRow>
                         </TranslatedField>

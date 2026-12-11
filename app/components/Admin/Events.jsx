@@ -248,25 +248,25 @@ function EventEditor({ initial, existingCodes, onSaved, onDeleted, onBack }) {
                     </Field>
                 </div>
 
-                <TranslatedField label="Titre" hint="Anglais facultatif. Vide : le jeu en anglais le traduit s'il le connaît, sinon affiche le français.">
+                <TranslatedField label="Titre" hint="Anglais facultatif. Vide : les joueurs en anglais lisent le texte français.">
                     <LangRow lang="FR">
                         <input className={inputClassName} value={name} maxLength={MAX_NAME} placeholder="Évènement de Noël"
                             onChange={e => setName(e.target.value)} />
                     </LangRow>
                     <LangRow lang="EN">
-                        <input className={inputClassName} value={nameEn} maxLength={MAX_NAME} placeholder="Christmas event"
+                        <input className={inputClassName} value={nameEn} maxLength={MAX_NAME} placeholder={name.trim() || 'Christmas event'}
                             onChange={e => setNameEn(e.target.value)} />
                     </LangRow>
                 </TranslatedField>
 
-                <TranslatedField label="Description" hint="Anglais facultatif. Vide : le jeu en anglais le traduit s'il le connaît, sinon affiche le français.">
+                <TranslatedField label="Description" hint="Anglais facultatif. Vide : les joueurs en anglais lisent le texte français.">
                     <LangRow lang="FR" note={`${description.length} / ${MAX_DESCRIPTION}`}>
                         <textarea className={inputClassName} rows={3} maxLength={MAX_DESCRIPTION} value={description}
                             placeholder="Une expédition par jour, 1000 gemmes à la clé !" onChange={e => setDescription(e.target.value)} />
                     </LangRow>
                     <LangRow lang="EN" note={`${descriptionEn.length} / ${MAX_DESCRIPTION}`}>
                         <textarea className={inputClassName} rows={3} maxLength={MAX_DESCRIPTION} value={descriptionEn}
-                            placeholder="One expedition a day, 1000 gems to win!" onChange={e => setDescriptionEn(e.target.value)} />
+                            placeholder={description.trim() || 'One expedition a day, 1000 gems to win!'} onChange={e => setDescriptionEn(e.target.value)} />
                     </LangRow>
                 </TranslatedField>
 

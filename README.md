@@ -7,10 +7,13 @@ Le moteur stocke pour un objet des clés (`noun.babiole`, `adj.terne`, `item.des
 affiche en anglais avec `data/itemTexts.json`, tiré du `strings.csv` du client Unity :
 
 ```shell
-node scripts/sync-item-texts.js   # à relancer quand le client gagne un nom, un adjectif ou une description
+node scripts/sync-item-texts.js   # à relancer quand le client gagne un nom, un adjectif, une description ou un personnage
 ```
 
 ## Page d'administration (`/admin`)
+
+Le même script écrit `data/characterNames.json` : la fiche d'un personnage préremplit son nom anglais avec celui du jeu,
+qui n'est enregistré en base que s'il est modifié.
 
 La page `/admin` est l'interface web de **Maestro**, le service d'administration de Treasure Inc.
 Elle propose trois onglets :

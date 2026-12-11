@@ -157,7 +157,7 @@ export default function Gifts({ initialPublicKey }) {
                     </LangRow>
                     <LangRow lang="EN" note={`${titleEn.length} / ${MAX_TITLE}`}>
                         <input className={inputClassName} maxLength={MAX_TITLE} value={titleEn}
-                            placeholder="Thanks for your patience: here are some gems!"
+                            placeholder={title.trim() || 'Thanks for your patience: here are some gems!'}
                             onChange={e => setTitleEn(e.target.value)} />
                     </LangRow>
                 </TranslatedField>

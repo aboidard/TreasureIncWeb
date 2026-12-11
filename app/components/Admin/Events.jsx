@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { adminFetch, formatDate, formatValue, fromLocalInput, toLocalInput } from '@/utils/adminApi'
-import { Button, ConfirmDialog, ErrorBanner, Panel, Spinner, SuccessBanner, inputClassName } from './ui'
+import { Button, ConfirmDialog, ErrorBanner, Panel, Spinner, SuccessBanner, LangRow, TranslatedField, inputClassName } from './ui'
 
 // the limits of the engine (GameEvent.java)
 const CODE = /^[a-z0-9_-]{1,40}$/
@@ -24,7 +24,7 @@ const LEVELS = [
 ]
 
 const EMPTY_EVENT = {
-    code: '', name: '', description: '', image: '', level: 1, biome: 'mine', floors: 10,
+    code: '', name: '', nameEn: '', description: '', descriptionEn: '', image: '', level: 1, biome: 'mine', floors: 10,
     rewards: { gems: 0, money: 0, items: 0 }, maxPerDay: 1, start: null, end: null, enabled: true, sortOrder: 0,
 }
 
@@ -48,7 +48,8 @@ function StatusBadge({ ev }) {
 /** What the engine expects (Maestro PUT /admin/events/{code}). */
 function toBody(ev) {
     return {
-        name: ev.name, description: ev.description || null, image: ev.image || null, level: ev.level,
+        name: ev.name, nameEn: ev.nameEn || null, description: ev.description || null,
+        descriptionEn: ev.descriptionEn || null, image: ev.image || null, level: ev.level,
         biome: ev.biome, floors: ev.floors,
         rewards: { gems: ev.rewards.gems, money: ev.rewards.money, items: ev.rewards.items },
         maxPerDay: ev.maxPerDay, start: ev.start || null, end: ev.end || null, enabled: ev.enabled,
@@ -146,6 +147,8 @@ function EventEditor({ initial, existingCodes, onSaved, onDeleted, onBack }) {
     const [name, setName] = useState(initial.name || '')
     const [description, setDescription] = useState(initial.description || '')
     const [image, setImage] = useState(initial.image || '')
+    const [nameEn, setNameEn] = useState(initial.nameEn || '')
+    const [descriptionEn, setDescriptionEn] = useState(initial.descriptionEn || '')
     const [level, setLevel] = useState(initial.level || 1)
     const [biome, setBiome] = useState(initial.biome || 'mine')
     const [floors, setFloors] = useState(String(initial.floors ?? 10))
@@ -190,7 +193,7 @@ function EventEditor({ initial, existingCodes, onSaved, onDeleted, onBack }) {
         : null
 
     const current = {
-        code, name: name.trim(), description: description.trim(), image: image.trim(), level, biome, floors: f,
+        code, name: name.trim(), nameEn: nameEn.trim(), description: description.trim(), descriptionEn: descriptionEn.trim(), image: image.trim(), level, biome, floors: f,
         rewards: { gems: g, money: m, items: it }, maxPerDay: perDay, start: startIso, end: endIso, enabled,
         sortOrder: order,
     }
@@ -235,25 +238,37 @@ function EventEditor({ initial, existingCodes, onSaved, onDeleted, onBack }) {
                     <span className="text-xs text-gray-500">désactivé : fermé quelles que soient les dates</span>
                 </label>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <Field label="Code (identifiant)" hint={creating ? 'Minuscules, chiffres, - ou _ ; ne change plus ensuite.' : 'Ne change pas.'}>
                         <input className={inputClassName} value={code} disabled={!creating} maxLength={40}
                             placeholder="noel-2026" onChange={e => setCode(e.target.value.toLowerCase())} />
-                    </Field>
-                    <Field label="Titre">
-                        <input className={inputClassName} value={name} maxLength={MAX_NAME} placeholder="Évènement de Noël"
-                            onChange={e => setName(e.target.value)} />
                     </Field>
                     <Field label="Ordre d'affichage" hint="Les évènements sont listés par ordre croissant.">
                         <input type="number" step="1" className={inputClassName} value={sortOrder} onChange={e => setSortOrder(e.target.value)} />
                     </Field>
                 </div>
 
-                <Field label="Description">
-                    <textarea className={inputClassName} rows={3} maxLength={MAX_DESCRIPTION} value={description}
-                        placeholder="Une expédition par jour, 1000 gemmes à la clé !" onChange={e => setDescription(e.target.value)} />
-                    <span className="text-xs text-gray-500 self-end">{description.length} / {MAX_DESCRIPTION}</span>
-                </Field>
+                <TranslatedField label="Titre" hint="Anglais facultatif. Vide : les joueurs en anglais lisent le texte français.">
+                    <LangRow lang="FR">
+                        <input className={inputClassName} value={name} maxLength={MAX_NAME} placeholder="Évènement de Noël"
+                            onChange={e => setName(e.target.value)} />
+                    </LangRow>
+                    <LangRow lang="EN">
+                        <input className={inputClassName} value={nameEn} maxLength={MAX_NAME} placeholder={name.trim() || 'Christmas event'}
+                            onChange={e => setNameEn(e.target.value)} />
+                    </LangRow>
+                </TranslatedField>
+
+                <TranslatedField label="Description" hint="Anglais facultatif. Vide : les joueurs en anglais lisent le texte français.">
+                    <LangRow lang="FR" note={`${description.length} / ${MAX_DESCRIPTION}`}>
+                        <textarea className={inputClassName} rows={3} maxLength={MAX_DESCRIPTION} value={description}
+                            placeholder="Une expédition par jour, 1000 gemmes à la clé !" onChange={e => setDescription(e.target.value)} />
+                    </LangRow>
+                    <LangRow lang="EN" note={`${descriptionEn.length} / ${MAX_DESCRIPTION}`}>
+                        <textarea className={inputClassName} rows={3} maxLength={MAX_DESCRIPTION} value={descriptionEn}
+                            placeholder={description.trim() || 'One expedition a day, 1000 gems to win!'} onChange={e => setDescriptionEn(e.target.value)} />
+                    </LangRow>
+                </TranslatedField>
 
                 <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-4 items-start">
                     <Field label="Image" hint="URL d'une image (https://…) ou nom d'un sprite du client (Resources/Events/<nom>).">

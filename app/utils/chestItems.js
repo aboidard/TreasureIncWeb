@@ -1,3 +1,6 @@
+import texts from '../../data/itemTexts.json'
+import { format } from '@/utils/string'
+
 // rarities from the lowest to the highest; the API sends them with or without a capital
 export const RARITIES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary']
 
@@ -18,9 +21,21 @@ export function rarityRank(item) {
     return RARITIES.indexOf(item.rarity)
 }
 
+// an item stores keys, not text: a noun ("noun.babiole") and an adjective ("adj.terne"), or a whole name, and a
+// description key (data/itemTexts.json, from the client's strings.csv); what is not a key is shown as it is
+const text = key => texts[key] || key
+const capitalized = value => value.charAt(0).toUpperCase() + value.slice(1)
+
+export function itemName({ name, adjective }) {
+    return capitalized(adjective ? format(text('item.name'), text(name), text(adjective)) : text(name))
+}
+
 export function normalizeItem(item) {
     const rarity = RARITIES.find(r => r.toLowerCase() === String(item.rarity).toLowerCase()) || RARITIES[0]
-    return { ...item, rarity, type: SLOTS[item.stats?.slot] || TREASURE }
+    return {
+        ...item, rarity, type: SLOTS[item.stats?.slot] || TREASURE,
+        name: itemName(item), description: item.description && text(item.description),
+    }
 }
 
 // lower case without accents, so that "epee" finds "épée"

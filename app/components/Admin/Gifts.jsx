@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { adminFetch, formatValue } from '@/utils/adminApi'
-import { Button, ConfirmDialog, ErrorBanner, Panel, Spinner, SuccessBanner, inputClassName } from './ui'
+import { Button, ConfirmDialog, ErrorBanner, Panel, Spinner, SuccessBanner, LangRow, TranslatedField, inputClassName } from './ui'
 
 const MAX_TITLE = 120
 const MAX_AMOUNT = 100000000
@@ -45,6 +45,7 @@ function NumberField({ label, value, onChange, min = 0, max, placeholder, hint }
  */
 export default function Gifts({ initialPublicKey }) {
     const [title, setTitle] = useState('')
+    const [titleEn, setTitleEn] = useState('')
     const [gems, setGems] = useState('')
     const [money, setMoney] = useState('')
     const [items, setItems] = useState('')
@@ -79,6 +80,7 @@ export default function Gifts({ initialPublicKey }) {
 
     const problem = !title.trim() ? "L'intitulé est obligatoire."
         : title.length > MAX_TITLE ? `L'intitulé fait ${MAX_TITLE} caractères au plus.`
+        : titleEn.length > MAX_TITLE ? `L'intitulé anglais fait ${MAX_TITLE} caractères au plus.`
         : [g, m].some(Number.isNaN) ? `Gemmes et or : entiers entre 0 et ${formatValue(MAX_AMOUNT)}.`
         : Number.isNaN(it) ? `Objets : entier entre 0 et ${MAX_ITEMS}.`
         : !(g > 0 || m > 0 || it > 0) ? 'Il faut au moins une gemme, une pièce ou un objet.'
@@ -127,7 +129,7 @@ export default function Gifts({ initialPublicKey }) {
         try {
             const result = await adminFetch('/gifts', {
                 method: 'POST',
-                body: { title: title.trim(), reward, players, expiresInDays: exp },
+                body: { title: title.trim(), titleEn: titleEn.trim() || null, reward, players, expiresInDays: exp },
             })
             setSent(`Cadeau envoyé à ${formatValue(result.sent)} joueur${result.sent > 1 ? 's' : ''} (envoi ${result.batch}).`)
         } catch (e) {
@@ -146,13 +148,19 @@ export default function Gifts({ initialPublicKey }) {
                 gemmes, l&apos;or et les objets en l&apos;ouvrant. Sans rareté, chaque objet est tiré comme dans un coffre.
             </p>
             <form className="flex flex-col gap-5 max-w-3xl" onSubmit={e => { e.preventDefault(); if (!problem) setConfirming(true) }}>
-                <label className="flex flex-col gap-1">
-                    <span className="text-sm text-gray-300">Intitulé lu par le joueur</span>
-                    <input className={inputClassName} maxLength={MAX_TITLE} value={title}
-                        placeholder="Merci pour votre patience : voici quelques gemmes !"
-                        onChange={e => setTitle(e.target.value)} />
-                    <span className="text-xs text-gray-500 self-end">{title.length} / {MAX_TITLE}</span>
-                </label>
+                <TranslatedField label="Intitulé lu par le joueur"
+                    hint="Anglais facultatif. Vide : les joueurs en anglais lisent l'intitulé français.">
+                    <LangRow lang="FR" note={`${title.length} / ${MAX_TITLE}`}>
+                        <input className={inputClassName} maxLength={MAX_TITLE} value={title}
+                            placeholder="Merci pour votre patience : voici quelques gemmes !"
+                            onChange={e => setTitle(e.target.value)} />
+                    </LangRow>
+                    <LangRow lang="EN" note={`${titleEn.length} / ${MAX_TITLE}`}>
+                        <input className={inputClassName} maxLength={MAX_TITLE} value={titleEn}
+                            placeholder={title.trim() || 'Thanks for your patience: here are some gems!'}
+                            onChange={e => setTitleEn(e.target.value)} />
+                    </LangRow>
+                </TranslatedField>
 
                 <fieldset className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                     <NumberField label="Gemmes" value={gems} onChange={setGems} max={MAX_AMOUNT} placeholder="0" />
@@ -214,6 +222,7 @@ export default function Gifts({ initialPublicKey }) {
             <ConfirmDialog open={confirming} danger={target === 'all'} title="Envoyer ce cadeau ?" confirmLabel="Envoyer"
                 onConfirm={send} onCancel={() => setConfirming(false)}>
                 <p className="mb-2">« {title.trim()} »</p>
+                {titleEn.trim() && <p className="mb-2">En anglais : « {titleEn.trim()} »</p>}
                 <p className="mb-2">{rewardText}{exp ? `, valable ${exp} jour${exp > 1 ? 's' : ''}` : ', sans expiration'}.</p>
                 <p>Destinataires : {recipientsText}.</p>
             </ConfirmDialog>

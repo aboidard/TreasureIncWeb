@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { adminFetch, formatDate, fromLocalInput, toLocalInput } from '@/utils/adminApi'
-import { Button, ConfirmDialog, ErrorBanner, Panel, Spinner, SuccessBanner, inputClassName } from './ui'
+import { Button, ConfirmDialog, ErrorBanner, Panel, Spinner, SuccessBanner, LangRow, TranslatedField, inputClassName } from './ui'
 
 const MAX_REASON = 500
 
@@ -17,6 +17,7 @@ function MaintenancePanel({ settings, onSaved }) {
     const m = settings.maintenance
     const [enabled, setEnabled] = useState(m.enabled)
     const [reason, setReason] = useState(m.reason || '')
+    const [reasonEn, setReasonEn] = useState(m.reasonEn || '')
     const [start, setStart] = useState(toLocalInput(m.start))
     const [end, setEnd] = useState(toLocalInput(m.end))
     const [confirming, setConfirming] = useState(false)
@@ -28,14 +29,16 @@ function MaintenancePanel({ settings, onSaved }) {
     useEffect(() => {
         setEnabled(m.enabled)
         setReason(m.reason || '')
+        setReasonEn(m.reasonEn || '')
         setStart(toLocalInput(m.start))
         setEnd(toLocalInput(m.end))
-    }, [m.enabled, m.reason, m.start, m.end])
+    }, [m.enabled, m.reason, m.reasonEn, m.start, m.end])
 
     const startIso = fromLocalInput(start)
     const endIso = fromLocalInput(end)
     const problem = enabled && !reason.trim() ? 'Le libellé de la raison est obligatoire pour activer la maintenance.'
         : reason.length > MAX_REASON ? `Le libellé fait ${MAX_REASON} caractères au plus.`
+        : reasonEn.length > MAX_REASON ? `Le libellé anglais fait ${MAX_REASON} caractères au plus.`
         : startIso && endIso && endIso <= startIso ? 'La fin doit être après le début.'
         : null
     // switching on (or changing a maintenance under way) cuts the players off: confirm first
@@ -49,7 +52,7 @@ function MaintenancePanel({ settings, onSaved }) {
         try {
             const result = await adminFetch('/settings/maintenance', {
                 method: 'PUT',
-                body: { enabled, reason: reason.trim() || null, start: startIso, end: endIso },
+                body: { enabled, reason: reason.trim() || null, reasonEn: reasonEn.trim() || null, start: startIso, end: endIso },
             })
             setSaved(result.maintenance.active ? 'Maintenance activée : les joueurs ne peuvent plus jouer.'
                 : result.maintenance.enabled ? 'Maintenance planifiée.' : 'Maintenance désactivée : le jeu est ouvert.')
@@ -76,13 +79,19 @@ function MaintenancePanel({ settings, onSaved }) {
                     <input type="checkbox" className="h-5 w-5" checked={enabled} onChange={e => setEnabled(e.target.checked)} />
                     <span className="font-kenvector">{enabled ? 'Maintenance activée' : 'Maintenance désactivée'}</span>
                 </label>
-                <label className="flex flex-col gap-1">
-                    <span className="text-sm text-gray-300">Raison affichée aux joueurs</span>
-                    <textarea className={inputClassName} rows={3} maxLength={MAX_REASON} value={reason}
-                        placeholder="Mise à jour du serveur, retour prévu vers 14 h."
-                        onChange={e => setReason(e.target.value)} />
-                    <span className="text-xs text-gray-500 self-end">{reason.length} / {MAX_REASON}</span>
-                </label>
+                <TranslatedField label="Raison affichée aux joueurs"
+                    hint="Anglais facultatif. Vide : les joueurs en anglais lisent la raison en français.">
+                    <LangRow lang="FR" note={`${reason.length} / ${MAX_REASON}`}>
+                        <textarea className={inputClassName} rows={3} maxLength={MAX_REASON} value={reason}
+                            placeholder="Mise à jour du serveur, retour prévu vers 14 h."
+                            onChange={e => setReason(e.target.value)} />
+                    </LangRow>
+                    <LangRow lang="EN" note={`${reasonEn.length} / ${MAX_REASON}`}>
+                        <textarea className={inputClassName} rows={3} maxLength={MAX_REASON} value={reasonEn}
+                            placeholder={reason.trim() || 'Server update, back around 2 pm.'}
+                            onChange={e => setReasonEn(e.target.value)} />
+                    </LangRow>
+                </TranslatedField>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <label className="flex flex-col gap-1">
                         <span className="text-sm text-gray-300">Début (optionnel)</span>

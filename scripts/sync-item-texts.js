@@ -5,7 +5,7 @@
 const fs = require('fs')
 const path = require('path')
 
-const CSV = process.argv[2] || path.join(__dirname, '..', '..', 'Treasure_inc_app_i18n', 'Assets', 'Localization', 'strings.csv')
+const CSV = process.argv[2] || path.join(__dirname, '..', '..', 'Treasure_inc_app', 'Assets', 'Localization', 'strings.csv')
 const OUT = path.join(__dirname, '..', 'data', 'itemTexts.json')
 const KEYS = /^(noun|adj|item)\./
 

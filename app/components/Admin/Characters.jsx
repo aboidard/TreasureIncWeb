@@ -36,7 +36,7 @@ const SKILL_NAMES = {
     poison: ['Lame empoisonnée', "empoisonne l'ennemi 5 s (30 % de l'attaque par seconde), toutes les 10 s"],
     last_stand: ['Dernier rempart', "survit au premier coup fatal de l'expédition, puis intouchable 2 s"],
     war_cry: ['Cri de guerre', "au début du combat, attaque de l'ennemi -25 % pendant 6 s"],
-    drain: ['Drain de vie', 'blessé, une attaque rend en PV les dégâts infligés, toutes les 6 s'],
+    drain: ['Drain de vie', 'blessé, une attaque rend en PV 2 % des dégâts infligés, toutes les 6 s'],
     tough: ['Robuste', 'PV +20 %'],
     sharp: ['Affûté', 'attaque +15 %'],
     swift: ['Vif', "vitesse d'attaque +20 %"],
@@ -48,8 +48,11 @@ const SKILL_NAMES = {
     looter: ['Pillard', "chaque monstre vaincu a 20 % de chance de rapporter un objet de plus"],
     dodge: ['Esquive', "15 % de chance d'esquiver une attaque"],
 }
-const skillName = id => (SKILL_NAMES[id] || [id])[0]
-const skillHint = id => (SKILL_NAMES[id] || [id, ''])[1]
+// a skill id is a family and a level (riposte_1); an id without a level is the first one
+const skillFamily = id => String(id).replace(/_\d+$/, '')
+const skillLevel = id => Number((String(id).match(/_(\d+)$/) || [])[1] || 1)
+const skillName = id => (SKILL_NAMES[skillFamily(id)] || [id])[0] + (skillLevel(id) > 1 ? ` ${skillLevel(id)}` : '')
+const skillHint = id => (SKILL_NAMES[skillFamily(id)] || [id, ''])[1]
 
 const spriteUrl = sprite => `/assets/characters/${sprite}.png`
 const percentText = p => `${Number(p).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} %`

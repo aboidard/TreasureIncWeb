@@ -36,7 +36,7 @@ const SKILL_NAMES = {
     poison: ['Lame empoisonnée', "empoisonne l'ennemi 5 s (30 % de l'attaque par seconde), toutes les 10 s ; le personnage seul le fait aussi sur 25 % de ses attaques"],
     last_stand: ['Dernier rempart', "survit au premier coup fatal de l'expédition, puis intouchable 6 s"],
     war_cry: ['Cri de guerre', "au début du combat, attaque de l'ennemi -10 % pendant 6 s"],
-    drain: ['Drain de vie', 'blessé, une attaque rend en PV 5 % des dégâts infligés, toutes les 6 s'],
+    drain: ['Drain de vie', 'blessé, une attaque rend en PV 2 % des dégâts infligés, toutes les 6 s'],
     tough: ['Robuste', 'PV +2 % (objet : +1 % chacun)'],
     sharp: ['Affûté', 'attaque +2 % (objet : +1 % chacun)'],
     swift: ['Vif', "vitesse d'attaque +2 % (objet : +1 % chacun)"],

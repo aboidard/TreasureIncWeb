@@ -37,6 +37,7 @@ const SKILL_NAMES = {
     last_stand: ['Dernier rempart', "survit au premier coup fatal de l'expédition, puis intouchable 6 s"],
     war_cry: ['Cri de guerre', "au début du combat, attaque de l'ennemi -10 % pendant 6 s"],
     drain: ['Drain de vie', 'blessé, une attaque rend en PV 2 % des dégâts infligés, toutes les 6 s'],
+    healing_aura: ['Aura de soin', 'toutes les 15 s, soigne le groupe de 3 % des PV max'],
     tough: ['Robuste', 'PV +2 % (objet : +1 % chacun)'],
     sharp: ['Affûté', 'attaque +2 % (objet : +1 % chacun)'],
     swift: ['Vif', "vitesse d'attaque +2 % (objet : +1 % chacun)"],

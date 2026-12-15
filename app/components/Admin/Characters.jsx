@@ -25,31 +25,35 @@ const STATS = [
 ]
 // the names the client gives the skills (Equipment.cs)
 const SKILL_NAMES = {
-    finish_him: ['Finish him', "si l'ennemi a moins de 10 % de ses PV, attaque critique à 2x dégâts"],
-    engagement: ['Engagement', 'au début du combat, défense +50 % pendant 5 s'],
-    second_wind: ['Second souffle', 'sous 30 % de PV, récupère 25 % des PV (1 fois par combat)'],
-    berserk: ['Rage', 'sous 50 % de PV, attaque 50 % plus vite pendant 6 s (1 fois par combat)'],
-    riposte: ['Riposte', '25 % de chance de rendre aussitôt chaque coup reçu'],
-    shield_bash: ['Coup de bouclier', "étourdit l'ennemi 1,5 s, toutes les 8 s"],
-    double_strike: ['Double frappe', 'une attaque sur quatre frappe deux fois'],
+    finish_him: ['Finish him', "si l'ennemi a moins de 20 % (objet : 10 %) de ses PV, attaque critique à 2x (objet : 1,5x) dégâts"],
+    engagement: ['Engagement', 'au début du combat, défense +10 % (objet : +5 %) pendant 5 s'],
+    second_wind: ['Second souffle', 'sous 30 % de PV, récupère 25 % (objet : 10 %) des PV (1 fois par combat)'],
+    berserk: ['Rage', 'sous 50 % de PV, attaque 30 % (objet : 10 %) plus vite pendant 6 s (1 fois par combat)'],
+    riposte: ['Riposte', '10 % de chance de rendre aussitôt chaque coup reçu, à 50 % (objet : 20 %) des dégâts'],
+    shield_bash: ['Coup de bouclier', "chaque attaque a 25 % de chance d'étourdir l'ennemi 1,5 s, pas deux fois en moins de 8 s"],
+    double_strike: ['Double frappe', 'une attaque sur 4 (objet : 10) frappe deux fois'],
     ambush: ['Embuscade', 'ouvre le combat par une attaque à 150 % de dégâts'],
-    poison: ['Lame empoisonnée', "empoisonne l'ennemi 5 s (30 % de l'attaque par seconde), toutes les 10 s"],
-    last_stand: ['Dernier rempart', "survit au premier coup fatal de l'expédition, puis intouchable 2 s"],
-    war_cry: ['Cri de guerre', "au début du combat, attaque de l'ennemi -25 % pendant 6 s"],
-    drain: ['Drain de vie', 'blessé, une attaque rend en PV les dégâts infligés, toutes les 6 s'],
-    tough: ['Robuste', 'PV +20 %'],
-    sharp: ['Affûté', 'attaque +15 %'],
-    swift: ['Vif', "vitesse d'attaque +20 %"],
-    thick_skin: ['Cuir épais', 'défense +25 %'],
-    keen_eye: ['Œil de lynx', 'chance de critique +15 %'],
+    poison: ['Lame empoisonnée', "empoisonne l'ennemi 5 s (30 % de l'attaque par seconde), toutes les 10 s ; le personnage seul le fait aussi sur 25 % de ses attaques"],
+    last_stand: ['Dernier rempart', "survit au premier coup fatal de l'expédition, puis intouchable 6 s"],
+    war_cry: ['Cri de guerre', "au début du combat, attaque de l'ennemi -10 % pendant 6 s"],
+    drain: ['Drain de vie', 'blessé, une attaque rend en PV 2 % des dégâts infligés, toutes les 6 s'],
+    healing_aura: ['Aura de soin', 'toutes les 15 s, soigne le groupe de 3 % des PV max'],
+    tough: ['Robuste', 'PV +2 % (objet : +1 % chacun)'],
+    sharp: ['Affûté', 'attaque +2 % (objet : +1 % chacun)'],
+    swift: ['Vif', "vitesse d'attaque +2 % (objet : +1 % chacun)"],
+    thick_skin: ['Cuir épais', 'défense +2 % (objet : +1 % chacun)'],
+    keen_eye: ['Œil de lynx', 'chance de critique +5 % (objet : +1 % chacun)'],
     demolisher: ['Démolisseur', 'détruit les barricades 2x plus vite'],
-    regeneration: ['Régénération', 'récupère 10 % des PV à la fin de chaque étage'],
-    thorns: ['Épines', 'renvoie 20 % des dégâts reçus'],
-    looter: ['Pillard', "chaque monstre vaincu a 20 % de chance de rapporter un objet de plus"],
-    dodge: ['Esquive', "15 % de chance d'esquiver une attaque"],
+    regeneration: ['Régénération', 'récupère 10 % (objet : 2 % chacun) des PV à la fin de chaque étage'],
+    thorns: ['Épines', 'renvoie 5 % (objet : 2 % chacun) des dégâts reçus'],
+    looter: ['Pillard', 'chaque monstre vaincu a 20 % (objet : 5 % chacun) de chance de rapporter un objet de plus'],
+    dodge: ['Esquive', "10 % (objet : 2 % chacun) de chance d'esquiver une attaque"],
 }
-const skillName = id => (SKILL_NAMES[id] || [id])[0]
-const skillHint = id => (SKILL_NAMES[id] || [id, ''])[1]
+// a skill id is a family and a level (riposte_1); an id without a level is the first one
+const skillFamily = id => String(id).replace(/_\d+$/, '')
+const skillLevel = id => Number((String(id).match(/_(\d+)$/) || [])[1] || 1)
+const skillName = id => (SKILL_NAMES[skillFamily(id)] || [id])[0] + (skillLevel(id) > 1 ? ` ${skillLevel(id)}` : '')
+const skillHint = id => (SKILL_NAMES[skillFamily(id)] || [id, ''])[1]
 
 const spriteUrl = sprite => `/assets/characters/${sprite}.png`
 const percentText = p => `${Number(p).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} %`

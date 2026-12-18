@@ -8,6 +8,7 @@ import Gifts from './Gifts'
 import Events from './Events'
 import Portals from './Portals'
 import Characters from './Characters'
+import Config from './Config'
 
 const TABS = [
     { id: 'dashboard', label: 'Tableau de bord' },
@@ -18,6 +19,7 @@ const TABS = [
     { id: 'portals', label: 'Portails' },
     { id: 'characters', label: 'Personnages' },
     { id: 'maintenance', label: 'Maintenance' },
+    { id: 'config', label: 'Export / import' },
 ]
 
 /**
@@ -53,6 +55,7 @@ function Admin() {
             {tab === 'portals' && <Portals />}
             {tab === 'characters' && <Characters />}
             {tab === 'maintenance' && <Maintenance />}
+            {tab === 'config' && <Config />}
         </div>
     )
 }

@@ -20,7 +20,7 @@ Elle propose trois onglets :
 
 | Onglet | Contenu | Endpoint Maestro |
 |---|---|---|
-| Tableau de bord | Cartes KPI (joueurs connectés, joueurs désynchronisés, mémoire Redis, requêtes/minute), métriques supplémentaires (`extra`, affichées telles quelles), horodatage, rafraîchissement automatique toutes les 15 s (bouton Pause / Rafraîchir) | `GET /admin/status` |
+| Tableau de bord | Cartes KPI (joueurs connectés, mémoire Redis, requêtes/minute), métriques supplémentaires (`extra`, affichées telles quelles), horodatage, rafraîchissement automatique toutes les 15 s (bouton Pause / Rafraîchir) | `GET /admin/status` |
 | Tableau de bord | Pastille de santé de Maestro (UP/DOWN + version) | `GET /admin/health` |
 | Tableau de bord | Bouton « Forcer la synchronisation Redis → Postgres » (avec confirmation, affiche le résultat) | `POST /admin/sync` |
 | Joueurs | Liste des joueurs (filtre, pagination) | `GET /users` |

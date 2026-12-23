@@ -2,7 +2,6 @@ import React, { useState } from 'react'
 import Dashboard from './Dashboard'
 import ListUsers from './ListUsers'
 import EditUser from './EditUser'
-import Reporting from './Reporting'
 import Maintenance from './Maintenance'
 import Gifts from './Gifts'
 import Events from './Events'
@@ -13,7 +12,6 @@ import Config from './Config'
 const TABS = [
     { id: 'dashboard', label: 'Tableau de bord' },
     { id: 'users', label: 'Joueurs' },
-    { id: 'reporting', label: 'Rapports' },
     { id: 'gifts', label: 'Cadeaux' },
     { id: 'events', label: 'Évènements' },
     { id: 'portals', label: 'Portails' },
@@ -49,7 +47,6 @@ function Admin() {
                 ? <EditUser key={selected.user.publicKey} user={selected.user} created={selected.created} onBack={() => setSelected(null)}
                     onSendGift={publicKey => { setGiftTarget(publicKey); setTab('gifts') }} />
                 : <ListUsers onSelect={selectUser} />)}
-            {tab === 'reporting' && <Reporting />}
             {tab === 'gifts' && <Gifts key={giftTarget || 'new'} initialPublicKey={giftTarget} />}
             {tab === 'events' && <Events />}
             {tab === 'portals' && <Portals />}

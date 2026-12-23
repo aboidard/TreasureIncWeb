@@ -16,18 +16,18 @@ Le même script écrit `data/characterNames.json` : la fiche d'un personnage pr�
 qui n'est enregistré en base que s'il est modifié.
 
 La page `/admin` est l'interface web de **Maestro**, le service d'administration de Treasure Inc.
-Elle propose trois onglets :
+Principaux onglets :
 
 | Onglet | Contenu | Endpoint Maestro |
 |---|---|---|
 | Tableau de bord | Cartes KPI (joueurs connectés, mémoire Redis, requêtes/minute), métriques supplémentaires (`extra`, affichées telles quelles), horodatage, rafraîchissement automatique toutes les 15 s (bouton Pause / Rafraîchir) | `GET /admin/status` |
 | Tableau de bord | Pastille de santé de Maestro (UP/DOWN + version) | `GET /admin/health` |
 | Tableau de bord | Bouton « Forcer la synchronisation Redis → Postgres » (avec confirmation, affiche le résultat) | `POST /admin/sync` |
+| Tableau de bord | En bas de page : envoi immédiat du rapport hebdomadaire par e-mail (avec confirmation) | `GET /reporting/sendWeeklyReport` |
 | Joueurs | Liste des joueurs (filtre, pagination) | `GET /users` |
 | Joueurs | Recherche par publicKey et fiche du joueur | `GET /users/{publicKey}` |
 | Joueurs | Création d'un joueur (avec confirmation) | `POST /users` |
 | Joueurs | Modification du solde `money` (avec confirmation) | `PUT /users/{publicKey}` |
-| Rapports | Envoi immédiat du rapport hebdomadaire par e-mail (avec confirmation) | `GET /reporting/sendWeeklyReport` |
 
 Une valeur absente ou `null` est affichée « — ». Les erreurs (Maestro injoignable, clé d'API refusée,
 erreur 500…) sont affichées dans un bandeau rouge avec un bouton « Réessayer ».

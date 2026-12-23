@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { adminFetch, formatDate, formatValue } from '@/utils/adminApi'
+import Reporting from './Reporting'
 import { Button, ConfirmDialog, ErrorBanner, Panel, Spinner, SuccessBanner } from './ui'
 
 const REFRESH_INTERVAL_S = 15
@@ -185,6 +186,7 @@ export default function Dashboard() {
                 </div>
             </Panel>
             <SyncPanel onSynced={refresh} />
+            <Reporting />
         </>
     )
 }

@@ -3,6 +3,7 @@ import { adminFetch, formatDate, fromLocalInput, toLocalInput } from '@/utils/ad
 import { Button, ConfirmDialog, ErrorBanner, Panel, Spinner, SuccessBanner, LangRow, TranslatedField, inputClassName } from './ui'
 
 const MAX_REASON = 500
+const VERSION = /^\d{1,6}(\.\d{1,6}){0,3}$/
 
 function StatusBadge({ maintenance }) {
     if (!maintenance) return null
@@ -126,7 +127,7 @@ function ClientVersionPanel({ settings, onSaved }) {
 
     useEffect(() => { setVersion(settings.minClientVersion) }, [settings.minClientVersion])
 
-    const valid = /^\d{1,6}(\.\d{1,6}){0,3}$/.test(version.trim())
+    const valid = VERSION.test(version.trim())
 
     const save = async () => {
         setSaving(true)
@@ -165,7 +166,64 @@ function ClientVersionPanel({ settings, onSaved }) {
     )
 }
 
-/** The settings of the game, kept by the engine: maintenance mode and oldest Unity client version. */
+/** The version under internal test on the Play Store, which plays on DEV: to empty before promoting the build. */
+function TestVersionPanel({ settings, onSaved }) {
+    const current = settings.testClientVersion || ''
+    const [version, setVersion] = useState(current)
+    const [saving, setSaving] = useState(false)
+    const [error, setError] = useState(null)
+    const [saved, setSaved] = useState(null)
+
+    useEffect(() => { setVersion(current) }, [current])
+
+    const valid = version.trim() === '' || VERSION.test(version.trim())
+
+    const save = async (value) => {
+        setSaving(true)
+        setError(null)
+        setSaved(null)
+        try {
+            const result = await adminFetch('/settings/test-client-version', { method: 'PUT', body: { version: value } })
+            setSaved(result.testClientVersion ? `La version ${result.testClientVersion} joue sur DEV.`
+                : 'Aucune version en test : toutes jouent en production.')
+            onSaved(result)
+        } catch (e) {
+            setError(e)
+        } finally {
+            setSaving(false)
+        }
+    }
+
+    return (
+        <Panel title="Version en test interne" actions={
+            <span className={`${current ? 'bg-yellow-700' : 'bg-gray-700'} text-white text-xs rounded-full px-3 py-1`}>
+                {current ? `${current} sur DEV` : 'Aucune'}
+            </span>}>
+            <ErrorBanner error={error} />
+            <SuccessBanner>{saved}</SuccessBanner>
+            <p className="text-gray-400 text-sm mb-4">
+                L&apos;application qui a exactement cette version joue sur le serveur de DEV, les autres en production.
+                Elle doit être plus récente que la version minimale. À régler sur l&apos;admin de production.
+            </p>
+            <p className="text-yellow-300 text-sm mb-4">
+                À vider avant de promouvoir le build en test ouvert : sinon les joueurs qui le reçoivent arrivent sur DEV.
+            </p>
+            <form className="flex flex-wrap items-end gap-3" onSubmit={e => { e.preventDefault(); save(version.trim()) }}>
+                <label className="flex flex-col gap-1">
+                    <span className="text-sm text-gray-300">Version</span>
+                    <input className={inputClassName} value={version} onChange={e => setVersion(e.target.value)} placeholder="Aucune" />
+                </label>
+                <Button type="submit" disabled={saving || !valid || version.trim() === current}>
+                    {saving ? <><Spinner className="mr-2" />Enregistrement…</> : 'Enregistrer'}
+                </Button>
+                {current && <Button type="button" variant="ghost" disabled={saving} onClick={() => save('')}>Vider</Button>}
+                {!valid && <span className="text-red-300 text-sm">Des nombres séparés par des points, ex. 0.32.</span>}
+            </form>
+        </Panel>
+    )
+}
+
+/** The settings of the game, kept by the engine: maintenance mode, oldest Unity client version and the one under test. */
 export default function Maintenance() {
     const [settings, setSettings] = useState(null)
     const [error, setError] = useState(null)
@@ -199,6 +257,7 @@ export default function Maintenance() {
             {settings && <>
                 <MaintenancePanel settings={settings} onSaved={setSettings} />
                 <ClientVersionPanel settings={settings} onSaved={setSettings} />
+                <TestVersionPanel settings={settings} onSaved={setSettings} />
             </>}
         </div>
     )

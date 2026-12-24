@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { adminFetch, formatDate, formatValue } from '@/utils/adminApi'
+import Reporting from './Reporting'
 import { Button, ConfirmDialog, ErrorBanner, Panel, Spinner, SuccessBanner } from './ui'
 
 const REFRESH_INTERVAL_S = 15
@@ -7,16 +8,15 @@ const REFRESH_INTERVAL_S = 15
 // Known KPIs of Maestro GET /admin/status
 const KPIS = [
     { key: 'connectedUsers', label: 'Joueurs connectés' },
-    { key: 'desyncedUsers', label: 'Joueurs désynchronisés', warnAbove: 0 },
     { key: 'redisMemoryMb', label: 'Mémoire Redis', unit: 'Mo', decimals: 1 },
     { key: 'requestsPerMinute', label: 'Requêtes / minute', decimals: 1 },
 ]
 
-function KpiCard({ label, value, unit, decimals, warn }) {
+function KpiCard({ label, value, unit, decimals }) {
     return (
-        <div className={`bg-gray-900 rounded-xl p-5 shadow-2xl ring-4 ${warn ? 'ring-red-700' : 'ring-black'}`}>
+        <div className="bg-gray-900 rounded-xl p-5 shadow-2xl ring-4 ring-black">
             <div className="text-gray-400 text-sm mb-2">{label}</div>
-            <div className={`font-kenvector text-3xl ${warn ? 'text-red-400' : 'text-white'}`}>
+            <div className="font-kenvector text-3xl text-white">
                 {formatValue(value, { decimals })}
                 {unit && value !== null && value !== undefined && <span className="text-base text-gray-400 ml-2">{unit}</span>}
             </div>
@@ -174,11 +174,10 @@ export default function Dashboard() {
                     {' · '}{paused ? 'rafraîchissement en pause' : `prochain rafraîchissement dans ${Math.max(countdown, 0)} s`}
                 </div>
                 <ErrorBanner error={error} onRetry={refresh} />
-                <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 ${error ? 'opacity-50' : ''}`}>
+                <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6 ${error ? 'opacity-50' : ''}`}>
                     {KPIS.map(kpi => {
                         const value = status ? status[kpi.key] : null
-                        const warn = kpi.warnAbove !== undefined && typeof value === 'number' && value > kpi.warnAbove
-                        return <KpiCard key={kpi.key} label={kpi.label} value={value} unit={kpi.unit} decimals={kpi.decimals} warn={warn} />
+                        return <KpiCard key={kpi.key} label={kpi.label} value={value} unit={kpi.unit} decimals={kpi.decimals} />
                     })}
                 </div>
                 <h3 className="font-kenvector text-gray-200 mb-3">Autres métriques</h3>
@@ -187,6 +186,7 @@ export default function Dashboard() {
                 </div>
             </Panel>
             <SyncPanel onSynced={refresh} />
+            <Reporting />
         </>
     )
 }

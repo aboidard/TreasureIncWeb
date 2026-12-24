@@ -20,6 +20,7 @@ const KINDS = [
 // the bosses of the engine (Boss.java)
 const BOSSES = [
     { id: 'fulbubulg', label: 'Fulbubulg le terrible (troll des cavernes)' },
+    { id: 'poule_phoque', label: 'Poule-phoque (facile, XP doublée)' },
 ]
 const RARITIES = [
     { id: '', label: 'Aucun' },

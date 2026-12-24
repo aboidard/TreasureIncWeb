@@ -28,6 +28,16 @@ Principaux onglets :
 | Joueurs | Recherche par publicKey et fiche du joueur | `GET /users/{publicKey}` |
 | Joueurs | Création d'un joueur (avec confirmation) | `POST /users` |
 | Joueurs | Modification du solde `money` (avec confirmation) | `PUT /users/{publicKey}` |
+| Nouveautés | Articles affichés dans le jeu à la connexion : les publiés, dans leur ordre (monter, descendre, choisir la position, dépublier) ; les brouillons et archives (publier ou republier à une position) ; création, modification, suppression | `GET /admin/news`, `PUT` et `DELETE /admin/news/{code}`, `POST /admin/news/{code}/publish` et `/unpublish` |
+| Nouveautés | Images des articles : redimensionnées par le navigateur (1024 px de large, 600 Ko au plus, PNG ou JPEG) avant l'envoi | `POST /admin/news/images`, `GET /admin/news/images/{id}` |
+| Export / import | Copie des personnages, portails, évènements et nouveautés (avec leurs images) d'un environnement à l'autre | `/admin/config/*` |
+
+Le contenu d'un article est un petit sous-ensemble de Markdown (`app/utils/newsContent.js`), lu de la même façon par le jeu :
+`## ` intertitre, `- ` puce, `**gras**`, `![légende](image)` seule sur sa ligne, ligne vide entre deux paragraphes. L'aperçu le
+rend avec des éléments React, jamais en HTML.
+
+Un fichier d'import peut peser 40 Mo ici et dans Maestro. Derrière un ingress nginx sans annotation
+`nginx.ingress.kubernetes.io/proxy-body-size`, la limite est celle de nginx : 1 Mo.
 
 Une valeur absente ou `null` est affichée « — ». Les erreurs (Maestro injoignable, clé d'API refusée,
 erreur 500…) sont affichées dans un bandeau rouge avec un bouton « Réessayer ».

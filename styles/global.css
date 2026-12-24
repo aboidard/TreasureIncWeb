@@ -27,6 +27,17 @@
   font-family: "Bitstream Vera Serif Bold", serif;
 }
 
+/* the font of the game (SIL Open Font License, see public/fonts/Jersey15-OFL.txt): the preview of the news */
+.gameFont {
+  font-family: "Jersey15", sans-serif;
+}
+
+@font-face {
+  font-family: "Jersey15";
+  src: url("/fonts/Jersey15-Regular.ttf");
+  font-display: swap;
+}
+
 @font-face {
   font-family: "kenvector";
   src: url("/fonts/kenvector_future_thin.ttf");

@@ -1,0 +1,91 @@
+import React, { useEffect, useState } from 'react'
+import { boldParts, imageUrl, parseNews } from '@/utils/newsContent'
+
+/**
+ * An article as the game shows it (NewsWindow.cs of the Unity client): its card in the list, then the article itself.
+ * Built with React elements only, whatever the text holds.
+ */
+
+const CATEGORY = {
+    update: { fr: 'Mise à jour', en: 'Update', color: 'bg-green-700' },
+    event: { fr: 'Évènement', en: 'Event', color: 'bg-red-700' },
+    tip: { fr: 'Conseil', en: 'Tip', color: 'bg-purple-700' },
+}
+
+export function categoryOf(id) {
+    return CATEGORY[id] || CATEGORY.update
+}
+
+export function NewsPicture({ image, className = '', imgClassName = '' }) {
+    const [broken, setBroken] = useState(false)
+    useEffect(() => { setBroken(false) }, [image])
+    if (!image) return null
+    const url = imageUrl(image)
+    if (url && !broken) {
+        // eslint-disable-next-line @next/next/no-img-element
+        return <img src={url} alt="" className={imgClassName} onError={() => setBroken(true)} />
+    }
+    return (
+        <span className={`flex items-center justify-center p-2 text-center text-xs break-all bg-gray-800 text-gray-300 ${className}`}>
+            {broken ? 'Image introuvable' : `Sprite du jeu « ${image} »`}
+        </span>
+    )
+}
+
+function Line({ text }) {
+    return boldParts(text).map((part, i) =>
+        part.bold ? <strong key={i} className="text-black">{part.text}</strong> : <React.Fragment key={i}>{part.text}</React.Fragment>)
+}
+
+function Block({ block }) {
+    switch (block.type) {
+        case 'heading':
+            return <h4 className="text-2xl leading-tight text-blue-900 mt-2"><Line text={block.text} /></h4>
+        case 'bullet':
+            return <p className="flex gap-2"><span aria-hidden="true">•</span><span className="min-w-0 break-words"><Line text={block.text} /></span></p>
+        case 'image':
+            return (
+                <figure className="flex flex-col items-center gap-1">
+                    <NewsPicture image={block.image} className="w-full h-24 rounded" imgClassName="max-w-full max-h-72" />
+                    {block.caption && <figcaption className="text-base text-gray-600 text-center">{block.caption}</figcaption>}
+                </figure>
+            )
+        default:
+            return <p className="whitespace-pre-line break-words"><Line text={block.text} /></p>
+    }
+}
+
+function Badge({ category, lang }) {
+    const c = categoryOf(category)
+    return <span className={`${c.color} text-white text-base leading-none rounded px-2 py-1`}>{c[lang]}</span>
+}
+
+export default function NewsPreview({ article, lang }) {
+    // no english: the french text, as in the game
+    const pick = (fr, en) => (lang === 'en' && en && en.trim() ? en : fr) || ''
+    const title = pick(article.title, article.titleEn)
+    const summary = pick(article.summary, article.summaryEn)
+    const blocks = parseNews(pick(article.body, article.bodyEn))
+    const button = 'inline-block bg-white border-2 border-blue-400 text-gray-700 rounded px-4 py-1 text-lg leading-none'
+    return (
+        <div className="gameFont text-xl leading-snug text-gray-800 p-3 rounded-lg" style={{ backgroundColor: '#1fa6e0' }}>
+            <p className="text-white text-2xl text-center mb-2">{lang === 'en' ? 'News' : 'Nouveautés'}</p>
+            <div className="bg-white rounded-lg p-3 mb-4 flex flex-col gap-2 items-start">
+                {article.image && <NewsPicture image={article.image} className="w-full h-28 rounded" imgClassName="w-full h-36 object-contain" />}
+                <Badge category={article.category} lang={lang} />
+                <p className="text-2xl leading-tight text-black break-words w-full">{title || '…'}</p>
+                {summary && <p className="break-words w-full whitespace-pre-line">{summary}</p>}
+                <span className={`${button} self-end`}>{lang === 'en' ? 'Learn more' : 'En savoir plus'}</span>
+            </div>
+            <div className="bg-white rounded-lg p-3 flex flex-col gap-3 overflow-y-auto" style={{ maxHeight: '44rem' }}>
+                <p className="text-3xl leading-tight text-black break-words">{title || '…'}</p>
+                {blocks.length ? blocks.map((b, i) => <Block key={i} block={b} />)
+                    : <p className="text-gray-500">{lang === 'en' ? 'No content yet.' : 'Pas encore de contenu.'}</p>}
+            </div>
+            <div className="flex justify-between mt-3">
+                <span className={button}>{lang === 'en' ? 'Back' : 'Retour'}</span>
+                <span className={button}>{lang === 'en' ? 'Close' : 'Fermer'}</span>
+            </div>
+        </div>
+    )
+}

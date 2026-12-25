@@ -5,6 +5,7 @@ import EditUser from './EditUser'
 import Maintenance from './Maintenance'
 import Gifts from './Gifts'
 import Events from './Events'
+import News from './News'
 import Portals from './Portals'
 import Characters from './Characters'
 import Config from './Config'
@@ -14,6 +15,7 @@ const TABS = [
     { id: 'users', label: 'Joueurs' },
     { id: 'gifts', label: 'Cadeaux' },
     { id: 'events', label: 'Évènements' },
+    { id: 'news', label: 'Nouveautés' },
     { id: 'portals', label: 'Portails' },
     { id: 'characters', label: 'Personnages' },
     { id: 'maintenance', label: 'Maintenance' },
@@ -49,6 +51,7 @@ function Admin() {
                 : <ListUsers onSelect={selectUser} />)}
             {tab === 'gifts' && <Gifts key={giftTarget || 'new'} initialPublicKey={giftTarget} />}
             {tab === 'events' && <Events />}
+            {tab === 'news' && <News />}
             {tab === 'portals' && <Portals />}
             {tab === 'characters' && <Characters />}
             {tab === 'maintenance' && <Maintenance />}

@@ -3,14 +3,15 @@ import { adminFetch, formatDate } from '@/utils/adminApi'
 import { Button, ErrorBanner, Panel, Spinner, SuccessBanner, inputClassName } from './ui'
 
 /**
- * Export and import of the configuration the administration edits (characters, portals, events), to copy it from
- * one environment to another. The maintenance and the oldest client version stay in each environment.
+ * Export and import of the configuration the administration edits (characters, portals, events, news with their
+ * pictures), to copy it from one environment to another. The maintenance and the oldest client version stay in each environment.
  */
 
 const SECTIONS = [
     { id: 'characters', label: 'Personnages', deletable: false },
     { id: 'portals', label: 'Portails', deletable: true, deleteKey: 'deletePortals' },
     { id: 'events', label: 'Évènements', deletable: true, deleteKey: 'deleteEvents' },
+    { id: 'news', label: 'Nouveautés', deletable: true, deleteKey: 'deleteNews' },
 ]
 
 const STATUS = {
@@ -47,6 +48,9 @@ function download(file) {
 function defaultSelection(preview) {
     const selection = {}
     for (const s of SECTIONS) {
+        // a Maestro that does not know the news yet
+        preview[s.id] = preview[s.id] || []
+        preview.summary[s.id] = preview.summary[s.id] || { new: 0, changed: 0, same: 0, missing: 0, unknown: 0 }
         selection[s.id] = new Set(preview[s.id].filter(i => i.status === 'new' || i.status === 'changed').map(i => i.key))
         selection[`${s.id}Delete`] = new Set()
     }
@@ -65,7 +69,7 @@ function ExportPanel() {
         try {
             const file = await adminFetch('/config/export')
             download(file)
-            setDone(`Exporté : ${file.characters.length} personnages, ${file.portals.length} portails, ${file.events.length} évènements.`)
+            setDone(`Exporté : ${file.characters.length} personnages, ${file.portals.length} portails, ${file.events.length} évènements, ${(file.news || []).length} nouveautés.`)
         } catch (e) {
             setError(e)
         } finally {
@@ -78,8 +82,8 @@ function ExportPanel() {
             <ErrorBanner error={error} />
             <SuccessBanner>{done}</SuccessBanner>
             <p className="text-gray-400 text-sm mb-4">
-                Télécharge un fichier JSON avec les personnages, les portails et les évènements de cet environnement,
-                à importer dans un autre. La maintenance et la version minimale du client n&apos;en font pas partie.
+                Télécharge un fichier JSON avec les personnages, les portails, les évènements et les nouveautés (avec leurs
+                images) de cet environnement, à importer dans un autre. La maintenance et la version minimale du client n&apos;en font pas partie.
             </p>
             <Button onClick={run} disabled={busy}>{busy ? <Spinner /> : 'Exporter'}</Button>
         </Panel>
@@ -176,8 +180,8 @@ function ImportPanel() {
         setError(null)
         try {
             const p = await adminFetch('/config/preview', { method: 'POST', body: content })
-            setPreview(p)
             setSelection(defaultSelection(p))
+            setPreview(p)
         } catch (e) {
             setPreview(null)
             setError(e)
@@ -292,7 +296,7 @@ function ImportPanel() {
                     </div>
                     <label className="flex items-center gap-3 mb-4 cursor-pointer select-none text-sm text-gray-200">
                         <input type="checkbox" className="h-4 w-4" checked={deleteMissing} onChange={e => switchDeletes(e.target.checked)} />
-                        Supprimer aussi les portails et évènements absents du fichier
+                        Supprimer aussi les portails, évènements et nouveautés absents du fichier
                     </label>
                     {SECTIONS.map(s => <Section key={s.id} section={s} preview={preview} selection={selection}
                         toggle={toggle} deleteMissing={deleteMissing} />)}

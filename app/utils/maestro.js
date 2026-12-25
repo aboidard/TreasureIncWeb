@@ -117,6 +117,43 @@ export async function proxyToMaestro(res, { method = 'GET', path, body, extraOkS
         { maestroStatus: response.status })
 }
 
+/** Forwards the bytes of a picture of Maestro: a PNG or a JPEG, nothing else. */
+export async function proxyImageFromMaestro(res, path) {
+    const apiKey = process.env.MAESTRO_API_KEY
+    if (!apiKey) {
+        return sendError(res, 500, 'maestro_not_configured', "MAESTRO_API_KEY n'est pas configurée sur le serveur web.")
+    }
+    let response
+    let bytes
+    try {
+        response = await fetch(maestroBaseUrl() + path, {
+            headers: { 'X-API-KEY': apiKey }, cache: 'no-store', signal: AbortSignal.timeout(configuredTimeoutMs()),
+        })
+        bytes = Buffer.from(await response.arrayBuffer())
+    } catch (e) {
+        console.error(`[admin] Maestro GET ${path} failed:`, (e && e.cause) || e)
+        return sendError(res, 502, 'maestro_unreachable', 'Maestro est injoignable.')
+    }
+    const type = (response.headers.get('content-type') || '').split(';')[0]
+    if (!response.ok || !['image/png', 'image/jpeg'].includes(type)) {
+        return response.status === 404
+            ? sendError(res, 404, 'not_found', 'Image introuvable.')
+            : sendError(res, 502, 'maestro_error', `Maestro a renvoyé une réponse inattendue (${response.status}).`)
+    }
+    res.setHeader('Content-Type', type)
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    // the id of a picture depends on its content
+    res.setHeader('Cache-Control', 'private, max-age=31536000, immutable')
+    return res.status(200).send(bytes)
+}
+
+/** Answers 400 and true when the code of an article is wrong. */
+export function invalidNewsCode(res, code) {
+    if (typeof code === 'string' && /^[a-z0-9_-]{1,40}$/.test(code)) return false
+    sendError(res, 400, 'invalid_code', 'Code invalide : 1 à 40 minuscules, chiffres, - ou _.')
+    return true
+}
+
 /**
  * Wraps an admin API route handler:
  *  - re-checks the Basic credentials (defense in depth, the middleware already did),

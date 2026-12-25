@@ -72,7 +72,7 @@ export default function NewsPreview({ article, lang }) {
             <p className="text-white text-2xl text-center mb-2">{lang === 'en' ? 'News' : 'Nouveautés'}</p>
             <div className="border-2 border-sky-700 rounded-lg p-2 mb-4 flex gap-3">
                 {article.image && (
-                    <div className="w-1/3 shrink-0 flex items-center p-1" style={{ backgroundColor: '#157ba8' }}>
+                    <div className="w-1/3 flex-shrink-0 flex items-center p-1" style={{ backgroundColor: '#157ba8' }}>
                         <NewsPicture image={article.image} className="w-full h-28" imgClassName="w-full max-h-44 object-contain" />
                     </div>
                 )}

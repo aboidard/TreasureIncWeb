@@ -54,9 +54,9 @@ function PositionSelect({ label, value, count, disabled, onChange }) {
 function Summary({ article }) {
     return (
         <div className="flex gap-3 items-center min-w-0 flex-1">
-            <div className="w-24 h-16 shrink-0 rounded-md bg-gray-900 overflow-hidden flex items-center justify-center text-xs text-gray-500">
+            <div className="w-24 h-20 flex-shrink-0 rounded-md bg-gray-900 overflow-hidden flex items-center justify-center text-xs text-gray-500">
                 {article.image
-                    ? <NewsPicture image={article.image} className="w-full h-full overflow-hidden" imgClassName="object-cover w-full h-full" />
+                    ? <NewsPicture image={article.image} className="w-full h-full overflow-hidden" imgClassName="object-contain w-full h-full" />
                     : 'Sans image'}
             </div>
             <div className="min-w-0">
@@ -284,8 +284,8 @@ function NewsEditor({ initial, existingCodes, onSaved, onBack, onDelete, onDirty
                 <Button variant="ghost" onClick={onBack}>Retour à la liste</Button>
             </>}>
             <ErrorBanner error={error} />
-            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_24rem] gap-6 items-start">
-                <form className="flex flex-col gap-5 min-w-0" onSubmit={e => { e.preventDefault(); save() }}>
+            <div className="flex flex-col lg:flex-row lg:items-start gap-6">
+                <form className="flex flex-col gap-5 min-w-0 flex-1" onSubmit={e => { e.preventDefault(); save() }}>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <label className="flex flex-col gap-1">
                             <span className="text-sm text-gray-300">Code (identifiant)</span>
@@ -358,7 +358,7 @@ function NewsEditor({ initial, existingCodes, onSaved, onBack, onDelete, onDirty
                         {!creating && <Button variant="danger" onClick={onDelete}>Supprimer</Button>}
                     </div>
                 </form>
-                <aside aria-label="Aperçu" className="lg:sticky lg:top-4">
+                <aside aria-label="Aperçu" className="w-full lg:w-96 flex-shrink-0 lg:sticky lg:top-4">
                     <div className="flex items-center justify-between mb-2">
                         <span className="text-sm text-gray-300">Aperçu dans le jeu</span>
                         <span className="flex gap-2">

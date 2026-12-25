@@ -45,7 +45,7 @@ export function parseNews(body) {
 /** "a **b** c" -> [{text: 'a ', bold: false}, {text: 'b', bold: true}, {text: ' c', bold: false}] */
 export function boldParts(text) {
     // the odd parts are those between two **
-    return text.split(/\*\*([^\n]+?)\*\*/).map((part, i) => ({ text: part, bold: i % 2 === 1 })).filter(p => p.text !== '')
+    return glue(text).split(/\*\*([^\n]+?)\*\*/).map((part, i) => ({ text: part, bold: i % 2 === 1 })).filter(p => p.text !== '')
 }
 
 /** The address the administration shows a picture from; null for a sprite of the client, which only the game has. */
@@ -53,4 +53,9 @@ export function imageUrl(image) {
     const upload = UPLOAD.exec(image || '')
     if (upload) return `/api/admin/news-images/${upload[1]}`
     return /^https:\/\/\S+$/.test(image || '') ? image : null
+}
+
+/** The punctuation of French stays with its word, as in the game: no line begins with ":" or "!". */
+export function glue(text) {
+    return (text || '').replace(/ (?=(\*\*)?[:;!?%»])/g, '\u00A0').replace(/« /g, '«\u00A0')
 }

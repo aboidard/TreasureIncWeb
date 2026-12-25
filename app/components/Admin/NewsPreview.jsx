@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { boldParts, imageUrl, parseNews } from '@/utils/newsContent'
+import { boldParts, glue, imageUrl, parseNews } from '@/utils/newsContent'
 
 /**
  * An article as the game shows it (NewsWindow.cs of the Unity client): its card in the list, then the article itself.
@@ -34,7 +34,7 @@ export function NewsPicture({ image, className = '', imgClassName = '' }) {
 
 function Line({ text }) {
     return boldParts(text).map((part, i) =>
-        part.bold ? <strong key={i} className="text-black">{part.text}</strong> : <React.Fragment key={i}>{part.text}</React.Fragment>)
+        part.bold ? <strong key={i} className="text-blue-900">{part.text}</strong> : <React.Fragment key={i}>{part.text}</React.Fragment>)
 }
 
 function Block({ block }) {
@@ -63,21 +63,27 @@ function Badge({ category, lang }) {
 export default function NewsPreview({ article, lang }) {
     // no english: the french text, as in the game
     const pick = (fr, en) => (lang === 'en' && en && en.trim() ? en : fr) || ''
-    const title = pick(article.title, article.titleEn)
-    const summary = pick(article.summary, article.summaryEn)
+    const title = glue(pick(article.title, article.titleEn))
+    const summary = glue(pick(article.summary, article.summaryEn))
     const blocks = parseNews(pick(article.body, article.bodyEn))
     const button = 'inline-block bg-white border-2 border-blue-400 text-gray-700 rounded px-4 py-1 text-lg leading-none'
     return (
         <div className="gameFont text-xl leading-snug text-gray-800 p-3 rounded-lg" style={{ backgroundColor: '#1fa6e0' }}>
             <p className="text-white text-2xl text-center mb-2">{lang === 'en' ? 'News' : 'Nouveautés'}</p>
-            <div className="bg-white rounded-lg p-3 mb-4 flex flex-col gap-2 items-start">
-                {article.image && <NewsPicture image={article.image} className="w-full h-28 rounded" imgClassName="w-full h-36 object-contain" />}
-                <Badge category={article.category} lang={lang} />
-                <p className="text-2xl leading-tight text-black break-words w-full">{title || '…'}</p>
-                {summary && <p className="break-words w-full whitespace-pre-line">{summary}</p>}
-                <span className={`${button} self-end`}>{lang === 'en' ? 'Learn more' : 'En savoir plus'}</span>
+            <div className="border-2 border-sky-700 rounded-lg p-2 mb-4 flex gap-3">
+                {article.image && (
+                    <div className="w-1/3 shrink-0 flex items-center p-1" style={{ backgroundColor: '#157ba8' }}>
+                        <NewsPicture image={article.image} className="w-full h-28" imgClassName="w-full max-h-44 object-contain" />
+                    </div>
+                )}
+                <div className="min-w-0 flex-1 flex flex-col gap-1 items-start">
+                    <Badge category={article.category} lang={lang} />
+                    <p className="text-2xl leading-tight text-black break-words w-full">{title || '…'}</p>
+                    {summary && <p className="text-lg leading-tight break-words w-full whitespace-pre-line">{summary}</p>}
+                    <span className={`${button} self-end mt-auto`}>{lang === 'en' ? 'Learn more' : 'En savoir plus'}</span>
+                </div>
             </div>
-            <div className="bg-white rounded-lg p-3 flex flex-col gap-3 overflow-y-auto" style={{ maxHeight: '44rem' }}>
+            <div className="rounded-lg p-3 flex flex-col gap-3 overflow-y-auto" style={{ maxHeight: '44rem', backgroundColor: '#dff2fc' }}>
                 <p className="text-3xl leading-tight text-black break-words">{title || '…'}</p>
                 {blocks.length ? blocks.map((b, i) => <Block key={i} block={b} />)
                     : <p className="text-gray-500">{lang === 'en' ? 'No content yet.' : 'Pas encore de contenu.'}</p>}

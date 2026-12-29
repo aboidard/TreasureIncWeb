@@ -24,7 +24,7 @@ const STATS = [
     { key: 'luk', label: 'Chance' },
 ]
 // the names the client gives the skills (Equipment.cs)
-const SKILL_NAMES = {
+export const SKILL_NAMES = {
     finish_him: ['Finish him', "si l'ennemi a moins de 20 % (objet : 10 %) de ses PV, attaque critique à 2x (objet : 1,5x) dégâts"],
     engagement: ['Engagement', 'au début du combat, défense +10 % (objet : +5 %) pendant 5 s'],
     second_wind: ['Second souffle', 'sous 30 % de PV, récupère 25 % (objet : 10 %) des PV (1 fois par combat)'],

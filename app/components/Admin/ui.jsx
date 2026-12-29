@@ -94,6 +94,7 @@ export function ConfirmDialog({ open, title, children, confirmLabel = 'Confirmer
  *   <TranslatedField label="Titre">
  *       <LangRow lang="FR"><input … /></LangRow>
  *       <LangRow lang="EN"><input … /></LangRow>
+ *       <LangRow lang="PT"><input … /></LangRow>
  *   </TranslatedField>
  */
 export function TranslatedField({ label, hint, className = '', children }) {

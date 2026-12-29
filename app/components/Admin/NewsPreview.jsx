@@ -7,9 +7,25 @@ import { boldParts, glue, imageUrl, parseNews } from '@/utils/newsContent'
  */
 
 const CATEGORY = {
-    update: { fr: 'Mise à jour', en: 'Update', color: 'bg-green-700' },
-    event: { fr: 'Évènement', en: 'Event', color: 'bg-red-700' },
-    tip: { fr: 'Conseil', en: 'Tip', color: 'bg-purple-700' },
+    update: { fr: 'Mise à jour', en: 'Update', pt: 'Atualização', color: 'bg-green-700' },
+    event: { fr: 'Évènement', en: 'Event', pt: 'Evento', color: 'bg-red-700' },
+    tip: { fr: 'Conseil', en: 'Tip', pt: 'Dica', color: 'bg-purple-700' },
+}
+
+// the texts of the window (strings.csv of the client), then the one of the administration for an article without content
+const TEXTS = {
+    fr: { title: 'Nouveautés', more: 'En savoir plus', back: 'Retour', close: 'Fermer', empty: 'Pas encore de contenu.' },
+    en: { title: 'News', more: 'Learn more', back: 'Back', close: 'Close', empty: 'No content yet.' },
+    pt: { title: 'Novidades', more: 'Saiba mais', back: 'Voltar', close: 'Fechar', empty: 'Ainda sem conteúdo.' },
+}
+
+// the languages a text is looked for in, as in the game (L.Admin of the client)
+const FALLBACKS = { fr: [''], en: ['En', ''], pt: ['Pt', 'En', ''] }
+
+/** The text of the article ('title', 'summary' or 'body') a player in this language reads. */
+function textOf(article, field, lang) {
+    const suffix = FALLBACKS[lang].find(s => article[field + s] && article[field + s].trim())
+    return (suffix !== undefined && article[field + suffix]) || ''
 }
 
 export function categoryOf(id) {
@@ -61,15 +77,14 @@ function Badge({ category, lang }) {
 }
 
 export default function NewsPreview({ article, lang }) {
-    // no english: the french text, as in the game
-    const pick = (fr, en) => (lang === 'en' && en && en.trim() ? en : fr) || ''
-    const title = glue(pick(article.title, article.titleEn))
-    const summary = glue(pick(article.summary, article.summaryEn))
-    const blocks = parseNews(pick(article.body, article.bodyEn))
+    const texts = TEXTS[lang]
+    const title = glue(textOf(article, 'title', lang))
+    const summary = glue(textOf(article, 'summary', lang))
+    const blocks = parseNews(textOf(article, 'body', lang))
     const button = 'inline-block bg-white border-2 border-blue-400 text-gray-700 rounded px-4 py-1 text-lg leading-none'
     return (
         <div className="gameFont text-xl leading-snug text-gray-800 p-3 rounded-lg" style={{ backgroundColor: '#1fa6e0' }}>
-            <p className="text-white text-2xl text-center mb-2">{lang === 'en' ? 'News' : 'Nouveautés'}</p>
+            <p className="text-white text-2xl text-center mb-2">{texts.title}</p>
             <div className="border-2 border-sky-700 rounded-lg p-2 mb-4 flex gap-3">
                 {article.image && (
                     <div className="w-1/3 flex-shrink-0 flex items-center p-1" style={{ backgroundColor: '#157ba8' }}>
@@ -80,17 +95,17 @@ export default function NewsPreview({ article, lang }) {
                     <Badge category={article.category} lang={lang} />
                     <p className="text-2xl leading-tight text-black break-words w-full">{title || '…'}</p>
                     {summary && <p className="text-lg leading-tight break-words w-full whitespace-pre-line">{summary}</p>}
-                    <span className={`${button} self-end mt-auto`}>{lang === 'en' ? 'Learn more' : 'En savoir plus'}</span>
+                    <span className={`${button} self-end mt-auto`}>{texts.more}</span>
                 </div>
             </div>
             <div className="rounded-lg p-3 flex flex-col gap-3 overflow-y-auto" style={{ maxHeight: '44rem', backgroundColor: '#dff2fc' }}>
                 <p className="text-3xl leading-tight text-black break-words">{title || '…'}</p>
                 {blocks.length ? blocks.map((b, i) => <Block key={i} block={b} />)
-                    : <p className="text-gray-500">{lang === 'en' ? 'No content yet.' : 'Pas encore de contenu.'}</p>}
+                    : <p className="text-gray-500">{texts.empty}</p>}
             </div>
             <div className="flex justify-between mt-3">
-                <span className={button}>{lang === 'en' ? 'Back' : 'Retour'}</span>
-                <span className={button}>{lang === 'en' ? 'Close' : 'Fermer'}</span>
+                <span className={button}>{texts.back}</span>
+                <span className={button}>{texts.close}</span>
             </div>
         </div>
     )

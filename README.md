@@ -12,8 +12,12 @@ node scripts/sync-item-texts.js   # à relancer quand le client gagne un nom, un
 
 ## Page d'administration (`/admin`)
 
-Le même script écrit `data/characterNames.json` : la fiche d'un personnage préremplit son nom anglais avec celui du jeu,
-qui n'est enregistré en base que s'il est modifié.
+Le même script écrit `data/characterNames.json` : la fiche d'un personnage préremplit ses noms anglais et portugais avec
+ceux du jeu, qui ne sont enregistrés en base que s'ils sont modifiés.
+
+Les textes lus par les joueurs (maintenance, cadeaux, portails, évènements, personnages, nouveautés) ont un champ français,
+un anglais (`…En`) et un portugais du Brésil (`…Pt`). Seul le français est obligatoire : sans anglais, les joueurs en anglais
+lisent le français ; sans portugais, les joueurs en portugais lisent l'anglais, ou à défaut le français.
 
 La page `/admin` est l'interface web de **Maestro**, le service d'administration de Treasure Inc.
 Principaux onglets :

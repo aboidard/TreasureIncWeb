@@ -1,22 +1,82 @@
 {
-  "1": "Kentucky Johanes",
-  "2": "Brok the quartermaster",
-  "3": "Vax the corporal",
-  "4": "Gnik the goblin",
-  "5": "Maëlle the squire",
-  "6": "Durgan the dwarf porter",
-  "7": "Samir the desert explorer",
-  "8": "Grokk the orc",
-  "9": "Velvet-Paws the feline",
-  "10": "Brann Copperbeard",
-  "11": "Dame Aurore the knight",
-  "12": "Cog the clockwork knight",
-  "13": "Tariq the turquoise guardian",
-  "14": "Brunhilde the Northerner",
-  "15": "Sylvaëlle the crimson elf",
-  "16": "Elwyn the silver elf",
-  "17": "Rakham the old paladin",
-  "18": "Aurélio the golden warrior",
-  "19": "Baron Midnight the purple knight",
-  "20": "Malphas the Horned"
+  "1": {
+    "en": "Kentucky Johanes",
+    "pt": "Kentucky Johanes"
+  },
+  "2": {
+    "en": "Brok the quartermaster",
+    "pt": "Brok, o intendente"
+  },
+  "3": {
+    "en": "Vax the corporal",
+    "pt": "Vax, o cabo"
+  },
+  "4": {
+    "en": "Gnik the goblin",
+    "pt": "Gnik, o goblin"
+  },
+  "5": {
+    "en": "Maëlle the squire",
+    "pt": "Maëlle, a escudeira"
+  },
+  "6": {
+    "en": "Durgan the dwarf porter",
+    "pt": "Durgan, o anão carregador"
+  },
+  "7": {
+    "en": "Samir the desert explorer",
+    "pt": "Samir, o explorador das areias"
+  },
+  "8": {
+    "en": "Grokk the orc",
+    "pt": "Grokk, o orc"
+  },
+  "9": {
+    "en": "Velvet-Paws the feline",
+    "pt": "Patas-de-Veludo, a felina"
+  },
+  "10": {
+    "en": "Brann Copperbeard",
+    "pt": "Brann Barba-de-Cobre"
+  },
+  "11": {
+    "en": "Dame Aurore the knight",
+    "pt": "Dama Aurore, a cavaleira"
+  },
+  "12": {
+    "en": "Cog the clockwork knight",
+    "pt": "Engrenagem, o cavaleiro mecânico"
+  },
+  "13": {
+    "en": "Tariq the turquoise guardian",
+    "pt": "Tariq, o guardião turquesa"
+  },
+  "14": {
+    "en": "Brunhilde the Northerner",
+    "pt": "Brunhilde, a Nórdica"
+  },
+  "15": {
+    "en": "Sylvaëlle the crimson elf",
+    "pt": "Sylvaëlle, a elfa escarlate"
+  },
+  "16": {
+    "en": "Elwyn the silver elf",
+    "pt": "Elwyn, o elfo de prata"
+  },
+  "17": {
+    "en": "Rakham the old paladin",
+    "pt": "Rakham, o velho paladino"
+  },
+  "18": {
+    "en": "Aurélio the golden warrior",
+    "pt": "Aurélio, o guerreiro de ouro"
+  },
+  "19": {
+    "en": "Baron Midnight the purple knight",
+    "pt": "Barão Meia-Noite, o cavaleiro púrpura"
+  },
+  "20": {
+    "en": "Malphas the Horned",
+    "pt": "Malphas, a Chifruda"
+  }
 }

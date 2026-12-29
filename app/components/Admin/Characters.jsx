@@ -224,14 +224,16 @@ function CharacterList({ characters, onEdit }) {
 
 // ---- the editor
 
-/** The English name the game has for this number, shown when the administration writes none. */
-const gameNameEn = num => characterNames[num] || ''
+/** The names the game has for this number (its strings.csv), shown when the administration writes none. */
+const gameNameEn = num => characterNames[num]?.en || ''
+const gameNamePt = num => characterNames[num]?.pt || ''
 
 /** The tiers as edited: the stat tiers and the skill tiers apart, with the text typed. */
 function toForm(c) {
     return {
         name: c.name || '',
         nameEn: c.nameEn || gameNameEn(c.num),
+        namePt: c.namePt || gameNamePt(c.num),
         rank: c.rank || 'D',
         sprite: c.sprite || '',
         stats: Object.fromEntries(STATS.map(({ key }) => [key, String(c.stats?.[key] ?? 0)])),
@@ -276,6 +278,19 @@ function problemOf(form) {
     const twice = all.find((s, i) => all.indexOf(s) !== i)
     if (twice) return `${skillName(twice)} est donnée deux fois.`
     return null
+}
+
+/** The name in a language other than French: the translation of the game, until the administration writes another. */
+function NameRow({ lang, value, own, gameName, placeholder, onChange }) {
+    return (
+        <LangRow lang={lang} note={!gameName ? null : own
+            ? <>Nom écrit dans l’administration. <button type="button" className="underline hover:text-gray-200"
+                onClick={() => onChange(gameName)}>Revenir à « {gameName} »</button></>
+            : `Traduction du jeu : « ${gameName} ».`}>
+            <input className={inputClassName} value={value} maxLength={MAX_NAME} placeholder={placeholder}
+                onChange={e => onChange(e.target.value)} />
+        </LangRow>
+    )
 }
 
 function Preview({ form, pointsPerLevel, maxLevel }) {
@@ -463,10 +478,12 @@ function CharacterEditor({ initial, data, sprites, onSaved, onBack }) {
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState(null)
 
-    const gameName = gameNameEn(initial.num)
-    const typedEn = form.nameEn.trim()
+    const gameEn = gameNameEn(initial.num)
+    const gamePt = gameNamePt(initial.num)
     // the translation of the game is not saved: the character keeps following it
-    const ownEn = typedEn && typedEn !== gameName ? typedEn : null
+    const ownName = (typed, gameName) => typed.trim() && typed.trim() !== gameName ? typed.trim() : null
+    const ownEn = ownName(form.nameEn, gameEn)
+    const ownPt = ownName(form.namePt, gamePt)
     const rankInfo = (data.ranks || []).find(r => r.rank === form.rank) || { pointsPerLevel: 1, tiers: [] }
     const problem = problemOf(form)
     const spriteChoices = sprites.includes(form.sprite) || !form.sprite ? sprites : [form.sprite, ...sprites]
@@ -476,7 +493,7 @@ function CharacterEditor({ initial, data, sprites, onSaved, onBack }) {
         setError(null)
         try {
             const body = {
-                name: form.name.trim(), nameEn: ownEn, rank: form.rank, sprite: form.sprite || null,
+                name: form.name.trim(), nameEn: ownEn, namePt: ownPt, rank: form.rank, sprite: form.sprite || null,
                 stats: Object.fromEntries(STATS.map(({ key }) => [key, intOf(form.stats[key])])),
                 skills: form.skills, tiers: tiersOf(form),
             }
@@ -500,20 +517,18 @@ function CharacterEditor({ initial, data, sprites, onSaved, onBack }) {
                     <div className="grid grid-cols-1 md:grid-cols-[auto_1fr] gap-6">
                         <div className="bg-gray-900 rounded-lg p-3 flex items-center justify-center"><Sprite sprite={form.sprite} size="w-24 h-32" /></div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <TranslatedField label="Nom" hint={gameName
-                                ? "L'anglais est prérempli avec la traduction du jeu ; modifiez-le pour la remplacer."
-                                : "Anglais facultatif. Vide : les joueurs en anglais lisent le texte français."} className="md:col-span-2">
+                            <TranslatedField label="Nom" hint={gameEn && gamePt
+                                ? "L'anglais et le portugais sont préremplis avec la traduction du jeu ; modifiez-les pour la remplacer."
+                                : "Anglais et portugais facultatifs. Vides : les joueurs en anglais lisent le français ; les joueurs en portugais lisent l'anglais, ou à défaut le français."} className="md:col-span-2">
                                 <LangRow lang="FR">
                                     <input className={inputClassName} value={form.name} maxLength={MAX_NAME}
                                         onChange={e => { const v = e.target.value; setForm(f => ({ ...f, name: v })) }} />
                                 </LangRow>
-                                <LangRow lang="EN" note={!gameName ? null : ownEn
-                                    ? <>Nom écrit dans l’administration. <button type="button" className="underline hover:text-gray-200"
-                                        onClick={() => setForm(f => ({ ...f, nameEn: gameName }))}>Revenir à « {gameName} »</button></>
-                                    : `Traduction du jeu : « ${gameName} ».`}>
-                                    <input className={inputClassName} value={form.nameEn} maxLength={MAX_NAME} placeholder={gameName || form.name}
-                                        onChange={e => { const v = e.target.value; setForm(f => ({ ...f, nameEn: v })) }} />
-                                </LangRow>
+                                <NameRow lang="EN" value={form.nameEn} own={ownEn} gameName={gameEn} placeholder={gameEn || form.name}
+                                    onChange={v => setForm(f => ({ ...f, nameEn: v }))} />
+                                <NameRow lang="PT" value={form.namePt} own={ownPt} gameName={gamePt}
+                                    placeholder={gamePt || form.nameEn.trim() || form.name}
+                                    onChange={v => setForm(f => ({ ...f, namePt: v }))} />
                             </TranslatedField>
                             <Field label="Rareté" hint="Change aussi les points gagnés par niveau.">
                                 <select className={`${inputClassName} font-kenvector ${RANK_COLORS[form.rank]}`} value={form.rank}

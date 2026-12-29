@@ -19,6 +19,7 @@ function MaintenancePanel({ settings, onSaved }) {
     const [enabled, setEnabled] = useState(m.enabled)
     const [reason, setReason] = useState(m.reason || '')
     const [reasonEn, setReasonEn] = useState(m.reasonEn || '')
+    const [reasonPt, setReasonPt] = useState(m.reasonPt || '')
     const [start, setStart] = useState(toLocalInput(m.start))
     const [end, setEnd] = useState(toLocalInput(m.end))
     const [confirming, setConfirming] = useState(false)
@@ -31,15 +32,17 @@ function MaintenancePanel({ settings, onSaved }) {
         setEnabled(m.enabled)
         setReason(m.reason || '')
         setReasonEn(m.reasonEn || '')
+        setReasonPt(m.reasonPt || '')
         setStart(toLocalInput(m.start))
         setEnd(toLocalInput(m.end))
-    }, [m.enabled, m.reason, m.reasonEn, m.start, m.end])
+    }, [m.enabled, m.reason, m.reasonEn, m.reasonPt, m.start, m.end])
 
     const startIso = fromLocalInput(start)
     const endIso = fromLocalInput(end)
     const problem = enabled && !reason.trim() ? 'Le libellé de la raison est obligatoire pour activer la maintenance.'
         : reason.length > MAX_REASON ? `Le libellé fait ${MAX_REASON} caractères au plus.`
         : reasonEn.length > MAX_REASON ? `Le libellé anglais fait ${MAX_REASON} caractères au plus.`
+        : reasonPt.length > MAX_REASON ? `Le libellé portugais fait ${MAX_REASON} caractères au plus.`
         : startIso && endIso && endIso <= startIso ? 'La fin doit être après le début.'
         : null
     // switching on (or changing a maintenance under way) cuts the players off: confirm first
@@ -53,7 +56,10 @@ function MaintenancePanel({ settings, onSaved }) {
         try {
             const result = await adminFetch('/settings/maintenance', {
                 method: 'PUT',
-                body: { enabled, reason: reason.trim() || null, reasonEn: reasonEn.trim() || null, start: startIso, end: endIso },
+                body: {
+                    enabled, reason: reason.trim() || null, reasonEn: reasonEn.trim() || null, reasonPt: reasonPt.trim() || null,
+                    start: startIso, end: endIso,
+                },
             })
             setSaved(result.maintenance.active ? 'Maintenance activée : les joueurs ne peuvent plus jouer.'
                 : result.maintenance.enabled ? 'Maintenance planifiée.' : 'Maintenance désactivée : le jeu est ouvert.')
@@ -81,7 +87,7 @@ function MaintenancePanel({ settings, onSaved }) {
                     <span className="font-kenvector">{enabled ? 'Maintenance activée' : 'Maintenance désactivée'}</span>
                 </label>
                 <TranslatedField label="Raison affichée aux joueurs"
-                    hint="Anglais facultatif. Vide : les joueurs en anglais lisent la raison en français.">
+                    hint="Anglais et portugais facultatifs. Vides : les joueurs en anglais lisent le français ; les joueurs en portugais lisent l'anglais, ou à défaut le français.">
                     <LangRow lang="FR" note={`${reason.length} / ${MAX_REASON}`}>
                         <textarea className={inputClassName} rows={3} maxLength={MAX_REASON} value={reason}
                             placeholder="Mise à jour du serveur, retour prévu vers 14 h."
@@ -91,6 +97,11 @@ function MaintenancePanel({ settings, onSaved }) {
                         <textarea className={inputClassName} rows={3} maxLength={MAX_REASON} value={reasonEn}
                             placeholder={reason.trim() || 'Server update, back around 2 pm.'}
                             onChange={e => setReasonEn(e.target.value)} />
+                    </LangRow>
+                    <LangRow lang="PT" note={`${reasonPt.length} / ${MAX_REASON}`}>
+                        <textarea className={inputClassName} rows={3} maxLength={MAX_REASON} value={reasonPt}
+                            placeholder={reasonEn.trim() || reason.trim() || 'Atualização do servidor, volta prevista por volta das 14h.'}
+                            onChange={e => setReasonPt(e.target.value)} />
                     </LangRow>
                 </TranslatedField>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

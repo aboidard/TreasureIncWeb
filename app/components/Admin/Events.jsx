@@ -43,7 +43,8 @@ const LEVELS = [
 ]
 
 const EMPTY_EVENT = {
-    code: '', name: '', nameEn: '', description: '', descriptionEn: '', image: '', level: 1, biome: 'mine', floors: 10,
+    code: '', name: '', nameEn: '', namePt: '', description: '', descriptionEn: '', descriptionPt: '', image: '', level: 1,
+    biome: 'mine', floors: 10,
     rewards: { gems: 0, money: 0, items: 0, minRarity: null }, maxPerDay: 1, start: null, end: null, enabled: true,
     sortOrder: 0, kind: 'expedition', partySize: 3, boss: 'fulbubulg',
 }
@@ -70,8 +71,8 @@ function StatusBadge({ ev }) {
 /** What the engine expects (Maestro PUT /admin/events/{code}). */
 function toBody(ev) {
     return {
-        name: ev.name, nameEn: ev.nameEn || null, description: ev.description || null,
-        descriptionEn: ev.descriptionEn || null, image: ev.image || null, level: ev.level,
+        name: ev.name, nameEn: ev.nameEn || null, namePt: ev.namePt || null, description: ev.description || null,
+        descriptionEn: ev.descriptionEn || null, descriptionPt: ev.descriptionPt || null, image: ev.image || null, level: ev.level,
         biome: ev.biome, floors: isRaid(ev) ? 1 : ev.floors, kind: ev.kind || 'expedition',
         partySize: isRaid(ev) ? ev.partySize : 1, boss: isRaid(ev) ? ev.boss : null,
         rewards: { gems: ev.rewards.gems, money: ev.rewards.money, items: ev.rewards.items, minRarity: ev.rewards.minRarity || null },
@@ -174,6 +175,8 @@ function EventEditor({ initial, existingCodes, onSaved, onDeleted, onBack }) {
     const [image, setImage] = useState(initial.image || '')
     const [nameEn, setNameEn] = useState(initial.nameEn || '')
     const [descriptionEn, setDescriptionEn] = useState(initial.descriptionEn || '')
+    const [namePt, setNamePt] = useState(initial.namePt || '')
+    const [descriptionPt, setDescriptionPt] = useState(initial.descriptionPt || '')
     const [level, setLevel] = useState(initial.level || 1)
     const [biome, setBiome] = useState(initial.biome || 'mine')
     const [floors, setFloors] = useState(String(initial.floors ?? 10))
@@ -225,7 +228,8 @@ function EventEditor({ initial, existingCodes, onSaved, onDeleted, onBack }) {
         : null
 
     const current = {
-        code, name: name.trim(), nameEn: nameEn.trim(), description: description.trim(), descriptionEn: descriptionEn.trim(), image: image.trim(), level, biome, floors: f,
+        code, name: name.trim(), nameEn: nameEn.trim(), namePt: namePt.trim(), description: description.trim(),
+        descriptionEn: descriptionEn.trim(), descriptionPt: descriptionPt.trim(), image: image.trim(), level, biome, floors: f,
         rewards: { gems: g, money: m, items: it, minRarity: minRarity || null }, maxPerDay: perDay, start: startIso,
         end: endIso, enabled, sortOrder: order, kind, partySize: party, boss: raid ? boss : null,
     }
@@ -280,7 +284,7 @@ function EventEditor({ initial, existingCodes, onSaved, onDeleted, onBack }) {
                     </Field>
                 </div>
 
-                <TranslatedField label="Titre" hint="Anglais facultatif. Vide : les joueurs en anglais lisent le texte français.">
+                <TranslatedField label="Titre" hint="Anglais et portugais facultatifs. Vides : les joueurs en anglais lisent le français ; les joueurs en portugais lisent l'anglais, ou à défaut le français.">
                     <LangRow lang="FR">
                         <input className={inputClassName} value={name} maxLength={MAX_NAME} placeholder="Évènement de Noël"
                             onChange={e => setName(e.target.value)} />
@@ -289,9 +293,13 @@ function EventEditor({ initial, existingCodes, onSaved, onDeleted, onBack }) {
                         <input className={inputClassName} value={nameEn} maxLength={MAX_NAME} placeholder={name.trim() || 'Christmas event'}
                             onChange={e => setNameEn(e.target.value)} />
                     </LangRow>
+                    <LangRow lang="PT">
+                        <input className={inputClassName} value={namePt} maxLength={MAX_NAME}
+                            placeholder={nameEn.trim() || name.trim() || 'Evento de Natal'} onChange={e => setNamePt(e.target.value)} />
+                    </LangRow>
                 </TranslatedField>
 
-                <TranslatedField label="Description" hint="Anglais facultatif. Vide : les joueurs en anglais lisent le texte français.">
+                <TranslatedField label="Description" hint="Anglais et portugais facultatifs. Vides : les joueurs en anglais lisent le français ; les joueurs en portugais lisent l'anglais, ou à défaut le français.">
                     <LangRow lang="FR" note={`${description.length} / ${MAX_DESCRIPTION}`}>
                         <textarea className={inputClassName} rows={3} maxLength={MAX_DESCRIPTION} value={description}
                             placeholder="Une expédition par jour, 1000 gemmes à la clé !" onChange={e => setDescription(e.target.value)} />
@@ -299,6 +307,11 @@ function EventEditor({ initial, existingCodes, onSaved, onDeleted, onBack }) {
                     <LangRow lang="EN" note={`${descriptionEn.length} / ${MAX_DESCRIPTION}`}>
                         <textarea className={inputClassName} rows={3} maxLength={MAX_DESCRIPTION} value={descriptionEn}
                             placeholder={description.trim() || 'One expedition a day, 1000 gems to win!'} onChange={e => setDescriptionEn(e.target.value)} />
+                    </LangRow>
+                    <LangRow lang="PT" note={`${descriptionPt.length} / ${MAX_DESCRIPTION}`}>
+                        <textarea className={inputClassName} rows={3} maxLength={MAX_DESCRIPTION} value={descriptionPt}
+                            placeholder={descriptionEn.trim() || description.trim() || 'Uma expedição por dia, 1000 gemas para ganhar!'}
+                            onChange={e => setDescriptionPt(e.target.value)} />
                     </LangRow>
                 </TranslatedField>
 

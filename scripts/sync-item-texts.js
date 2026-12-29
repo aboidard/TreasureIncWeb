@@ -1,6 +1,6 @@
 // Writes the English of the texts of the items (data/itemTexts.json) from the strings.csv of the Unity client, where the
 // engine's keys live (an item stores keys: "noun.babiole", "adj.terne", "item.desc.common.15").
-// Also writes the English names of the characters, by number (data/characterNames.json), shown by /admin.
+// Also writes the English and Portuguese names of the characters, by number (data/characterNames.json), shown by /admin.
 //   node scripts/sync-item-texts.js [path/to/strings.csv]
 // Run it again when the client gets a new noun, adjective, description or character.
 const fs = require('fs')
@@ -12,7 +12,7 @@ const NAMES = path.join(__dirname, '..', 'data', 'characterNames.json')
 const KEYS = /^(noun|adj|item)\./
 const CHARACTER = /^character\.(\d+)\.name$/
 
-// key,en,fr: a field is quoted when it holds a comma or a quote ("" for a quote)
+// A field is quoted when it holds a comma or a quote ("" for a quote)
 function parse(text) {
     const rows = []
     let row = [], field = '', quoted = false
@@ -36,10 +36,19 @@ function parse(text) {
 
 const texts = {}
 const names = {}
-for (const [key, en] of parse(fs.readFileSync(CSV, 'utf8')).slice(1)) {
+const [header, ...rows] = parse(fs.readFileSync(CSV, 'utf8').replace(/^\uFEFF/, ''))
+// the columns are found by their name: the client may add a language
+const column = name => {
+    const i = header.indexOf(name)
+    if (i < 0) throw new Error(`no column ${name} in ${CSV}`)
+    return i
+}
+const KEY = column('key'), EN = column('en'), PT = column('pt')
+for (const row of rows) {
+    const key = row[KEY], en = row[EN], pt = row[PT]
     if (KEYS.test(key) && en) texts[key] = en
     const character = CHARACTER.exec(key)
-    if (character && en) names[character[1]] = en
+    if (character && en) names[character[1]] = { en, pt }
 }
 fs.writeFileSync(OUT, JSON.stringify(texts, null, 2) + '\n')
 console.log(`${Object.keys(texts).length} texts written to ${path.relative(process.cwd(), OUT)}`)

@@ -18,8 +18,12 @@ const CATEGORIES = [
 ]
 
 const EMPTY_ARTICLE = {
-    code: '', category: 'update', title: '', titleEn: '', summary: '', summaryEn: '', image: '', body: '', bodyEn: '',
+    code: '', category: 'update', title: '', titleEn: '', titlePt: '', summary: '', summaryEn: '', summaryPt: '', image: '',
+    body: '', bodyEn: '', bodyPt: '',
 }
+
+// the caption of a picture just inserted, to replace
+const CAPTION = { FR: 'Légende', EN: 'Caption', PT: 'Legenda' }
 
 // a published article, an old one (published once) or a draft (never published)
 const stateOf = a => a.published ? ['bg-green-700', 'Publié'] : a.publishedAt ? ['bg-gray-600', 'Archivé'] : ['bg-yellow-700', 'Brouillon']
@@ -186,7 +190,7 @@ function BodyField({ lang, value, placeholder, onChange, onError }) {
         const end = next < 0 ? text.length : next
         const before = text.slice(0, end).replace(/\n+$/, '')
         const after = text.slice(end).replace(/^\n+/, '')
-        const caption = lang === 'EN' ? 'Caption' : 'Légende'
+        const caption = CAPTION[lang]
         const start = before.length + (before ? 2 : 0) + 2
         write(`${before}${before ? '\n\n' : ''}![${caption}](${image})\n\n${after}`, start, start + caption.length)
     }
@@ -235,7 +239,9 @@ function NewsEditor({ initial, existingCodes, onSaved, onBack, onDelete, onDirty
         onDirty(true)
         setArticle(a => ({ ...a, [key]: value }))
     }
-    const { code, category, title, titleEn, summary, summaryEn, image, body, bodyEn } = article
+    const {
+        code, category, title, titleEn, titlePt, summary, summaryEn, summaryPt, image, body, bodyEn, bodyPt,
+    } = article
 
     const problem = !CODE.test(code) ? 'Le code fait 1 à 40 caractères : minuscules, chiffres, - ou _.'
         : creating && existingCodes.includes(code) ? 'Un article porte déjà ce code.'
@@ -251,8 +257,9 @@ function NewsEditor({ initial, existingCodes, onSaved, onBack, onDelete, onDirty
             const saved = await adminFetch(`/news/${encodeURIComponent(code)}`, {
                 method: 'PUT',
                 body: {
-                    category, title: title.trim(), titleEn: text(titleEn), summary: text(summary), summaryEn: text(summaryEn),
-                    image: text(image), body: text(body), bodyEn: text(bodyEn),
+                    category, title: title.trim(), titleEn: text(titleEn), titlePt: text(titlePt), summary: text(summary),
+                    summaryEn: text(summaryEn), summaryPt: text(summaryPt), image: text(image), body: text(body),
+                    bodyEn: text(bodyEn), bodyPt: text(bodyPt),
                 },
             })
             onDirty(false)
@@ -301,7 +308,7 @@ function NewsEditor({ initial, existingCodes, onSaved, onBack, onDelete, onDirty
                         </label>
                     </div>
 
-                    <TranslatedField label="Titre" hint="Anglais facultatif. Vide : les joueurs en anglais lisent le texte français.">
+                    <TranslatedField label="Titre" hint="Anglais et portugais facultatifs. Vides : les joueurs en anglais lisent le français ; les joueurs en portugais lisent l'anglais, ou à défaut le français.">
                         <LangRow lang="FR">
                             <input className={inputClassName} value={title} maxLength={MAX_TITLE} placeholder="Quoi de neuf ?"
                                 onChange={e => set('title')(e.target.value)} />
@@ -309,6 +316,11 @@ function NewsEditor({ initial, existingCodes, onSaved, onBack, onDelete, onDirty
                         <LangRow lang="EN">
                             <input className={inputClassName} value={titleEn} maxLength={MAX_TITLE} placeholder={title.trim() || "What's new?"}
                                 onChange={e => set('titleEn')(e.target.value)} />
+                        </LangRow>
+                        <LangRow lang="PT">
+                            <input className={inputClassName} value={titlePt} maxLength={MAX_TITLE}
+                                placeholder={titleEn.trim() || title.trim() || 'O que há de novo?'}
+                                onChange={e => set('titlePt')(e.target.value)} />
                         </LangRow>
                     </TranslatedField>
 
@@ -320,6 +332,11 @@ function NewsEditor({ initial, existingCodes, onSaved, onBack, onDelete, onDirty
                         <LangRow lang="EN" note={`${summaryEn.length} / ${MAX_SUMMARY}`}>
                             <textarea className={inputClassName} rows={2} maxLength={MAX_SUMMARY} value={summaryEn} placeholder={summary.trim()}
                                 onChange={e => set('summaryEn')(e.target.value)} />
+                        </LangRow>
+                        <LangRow lang="PT" note={`${summaryPt.length} / ${MAX_SUMMARY}`}>
+                            <textarea className={inputClassName} rows={2} maxLength={MAX_SUMMARY} value={summaryPt}
+                                placeholder={summaryEn.trim() || summary.trim()}
+                                onChange={e => set('summaryPt')(e.target.value)} />
                         </LangRow>
                     </TranslatedField>
 
@@ -344,6 +361,8 @@ function NewsEditor({ initial, existingCodes, onSaved, onBack, onDelete, onDirty
                             placeholder={'## Un intertitre\n\nUn paragraphe avec du **gras**.\n\n- une puce'} />
                         <BodyField lang="EN" value={bodyEn} onChange={set('bodyEn')} onError={setError}
                             placeholder="Vide : les joueurs en anglais lisent le texte français." />
+                        <BodyField lang="PT" value={bodyPt} onChange={set('bodyPt')} onError={setError}
+                            placeholder="Vide : les joueurs en portugais lisent le texte anglais, ou à défaut le français." />
                         <span className="text-xs text-gray-500">
                             « ## » ouvre un intertitre, « - » une puce, **deux étoiles** entourent le gras, une ligne vide change de
                             paragraphe. Une image tient seule sur sa ligne : ![légende](image).
@@ -362,7 +381,7 @@ function NewsEditor({ initial, existingCodes, onSaved, onBack, onDelete, onDirty
                     <div className="flex items-center justify-between mb-2">
                         <span className="text-sm text-gray-300">Aperçu dans le jeu</span>
                         <span className="flex gap-2">
-                            {['fr', 'en'].map(l =>
+                            {['fr', 'en', 'pt'].map(l =>
                                 <Button key={l} variant={lang === l ? 'primary' : 'ghost'} aria-pressed={lang === l}
                                     onClick={() => setLang(l)}>{l.toUpperCase()}</Button>)}
                         </span>
@@ -473,7 +492,7 @@ export default function News() {
                     onCreate={() => { setMessage(null); setDirty(false); setEditing({ ...EMPTY_ARTICLE }) }} />}
             <ConfirmDialog open={!!deleting} danger title="Supprimer l'article ?" confirmLabel="Supprimer"
                 onConfirm={() => remove(deleting)} onCancel={() => setDeleting(null)}>
-                « {deleting?.title} » sera effacé pour de bon, en français et en anglais. Pour le retirer du jeu sans le perdre,
+                « {deleting?.title} » sera effacé pour de bon, dans toutes les langues. Pour le retirer du jeu sans le perdre,
                 dépubliez-le plutôt.
             </ConfirmDialog>
             <ConfirmDialog open={leaving} danger title="Quitter sans enregistrer ?" confirmLabel="Quitter"

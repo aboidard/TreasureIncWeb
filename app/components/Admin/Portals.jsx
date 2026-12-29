@@ -26,7 +26,7 @@ const CURRENCIES = [
     { id: 'money', label: 'Or', unit: 'or' },
 ]
 
-const EMPTY_PORTAL = { code: '', name: '', nameEn: '', image: '', cost: 100, currency: 'gems', enabled: true, sortOrder: 0, characters: [] }
+const EMPTY_PORTAL = { code: '', name: '', nameEn: '', namePt: '', image: '', cost: 100, currency: 'gems', enabled: true, sortOrder: 0, characters: [] }
 
 const isUrl = text => /^https?:\/\//i.test(text || '')
 const currencyUnit = id => (CURRENCIES.find(c => c.id === id) || { unit: id }).unit
@@ -317,6 +317,7 @@ function PortalEditor({ initial, catalog, rankRates, multi, existingCodes, onSav
     const [code, setCode] = useState(initial.code)
     const [name, setName] = useState(initial.name || '')
     const [nameEn, setNameEn] = useState(initial.nameEn || '')
+    const [namePt, setNamePt] = useState(initial.namePt || '')
     const [image, setImage] = useState(initial.image || '')
     const [cost, setCost] = useState(String(initial.cost ?? 100))
     const [currency, setCurrency] = useState(initial.currency || 'gems')
@@ -349,7 +350,8 @@ function PortalEditor({ initial, catalog, rankRates, multi, existingCodes, onSav
         : null
 
     const body = () => ({
-        name: name.trim(), nameEn: nameEn.trim() || null, image: image.trim() || null, cost: costValue, currency, enabled, sortOrder: order,
+        name: name.trim(), nameEn: nameEn.trim() || null, namePt: namePt.trim() || null, image: image.trim() || null,
+        cost: costValue, currency, enabled, sortOrder: order,
         characters: entries.sort((a, b) => a.num - b.num).map(e => ({ num: e.num, rate: e.weight / 1000 })),
     })
 
@@ -401,7 +403,7 @@ function PortalEditor({ initial, catalog, rankRates, multi, existingCodes, onSav
                                     placeholder="masterpack2" onChange={e => setCode(e.target.value.toLowerCase())} />
                             </Field>
                         </div>
-                        <TranslatedField label="Titre" hint="Anglais facultatif. Vide : les joueurs en anglais lisent le texte français.">
+                        <TranslatedField label="Titre" hint="Anglais et portugais facultatifs. Vides : les joueurs en anglais lisent le français ; les joueurs en portugais lisent l'anglais, ou à défaut le français.">
                             <LangRow lang="FR">
                                 <input className={inputClassName} value={name} maxLength={MAX_NAME} placeholder="Masterpack vol. 2"
                                     onChange={e => setName(e.target.value)} />
@@ -409,6 +411,11 @@ function PortalEditor({ initial, catalog, rankRates, multi, existingCodes, onSav
                             <LangRow lang="EN">
                                 <input className={inputClassName} value={nameEn} maxLength={MAX_NAME} placeholder={name.trim() || 'Masterpack vol. 2'}
                                     onChange={e => setNameEn(e.target.value)} />
+                            </LangRow>
+                            <LangRow lang="PT">
+                                <input className={inputClassName} value={namePt} maxLength={MAX_NAME}
+                                    placeholder={nameEn.trim() || name.trim() || 'Masterpack vol. 2'}
+                                    onChange={e => setNamePt(e.target.value)} />
                             </LangRow>
                         </TranslatedField>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -503,8 +510,8 @@ export default function Portals() {
             const saved = await adminFetch(`/portals/${encodeURIComponent(p.code)}`, {
                 method: 'PUT',
                 body: {
-                    name: p.name, nameEn: p.nameEn || null, image: p.image || null, cost: p.cost, currency: p.currency, enabled: !p.enabled,
-                    sortOrder: p.sortOrder, characters: p.characters,
+                    name: p.name, nameEn: p.nameEn || null, namePt: p.namePt || null, image: p.image || null, cost: p.cost,
+                    currency: p.currency, enabled: !p.enabled, sortOrder: p.sortOrder, characters: p.characters,
                 },
             })
             replace(saved)

@@ -21,8 +21,11 @@ module.exports = {
 
     extend: {
       backgroundImage: theme => ({
-        'game-intro': "url('/treasure_inc_background.png')",
+        'game-intro': "url('/treasure_inc_banner.png')",
       }),
+      backgroundSize: {
+        'full-height': 'auto 100%',
+      },
       inset: {
         '26': '6.5',
       },

@@ -21,6 +21,7 @@ const KINDS = [
 const BOSSES = [
     { id: 'fulbubulg', label: 'Fulbubulg le terrible (troll des cavernes)' },
     { id: 'poule_phoque', label: 'Poule-phoque (facile, XP doublée)' },
+    { id: 'crabe_coffre', label: 'Crabe-coffre (moyen, coquille, objets peu communs ou rares)' },
 ]
 const RARITIES = [
     { id: '', label: 'Aucun' },

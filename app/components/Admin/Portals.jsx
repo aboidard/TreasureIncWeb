@@ -109,7 +109,7 @@ function RankRates({ rates }) {
     )
 }
 
-function PortalList({ portals, onEdit, onCreate, onToggle, toggling }) {
+function PortalList({ portals, nameOf, onEdit, onCreate, onToggle, toggling }) {
     return (
         <Panel title="Portails d'invocation" actions={<Button onClick={onCreate}>Nouveau portail</Button>}>
             {portals.length === 0
@@ -129,6 +129,10 @@ function PortalList({ portals, onEdit, onCreate, onToggle, toggling }) {
                                     {formatValue(p.cost)} {currencyUnit(p.currency)} le tirage · {(p.characters || []).length} personnages
                                 </div>
                                 <RankRates rates={p.rates} />
+                                {(p.characters || []).some(c => c.featured) &&
+                                    <div className="text-xs text-yellow-300">
+                                        Vedette : {p.characters.filter(c => c.featured).map(c => nameOf(c.num)).join(', ')}
+                                    </div>}
                                 <div className="flex gap-2 mt-1">
                                     <Button onClick={() => onEdit(p)}>Modifier</Button>
                                     <Button variant="ghost" disabled={toggling === p.code} onClick={() => onToggle(p)}>
@@ -145,9 +149,10 @@ function PortalList({ portals, onEdit, onCreate, onToggle, toggling }) {
 
 /**
  * The characters of the portal and their chance: every character of the game, ticked when it is in the portal.
- * rates: {num: text typed}; a character is in the portal when it has a key.
+ * rates: {num: text typed}; a character is in the portal when it has a key. featured: {num: true} for the characters the
+ * portal is about.
  */
-function CharacterRates({ catalog, rankRates, rates, setRates }) {
+function CharacterRates({ catalog, rankRates, rates, setRates, featured, setFeatured }) {
     const [rankFilter, setRankFilter] = useState('')
     const [search, setSearch] = useState('')
 
@@ -258,6 +263,10 @@ function CharacterRates({ catalog, rankRates, rates, setRates }) {
                 ))}
                 {selected.length === 0 && <span className="text-gray-400">Cochez les personnages du portail.</span>}
             </div>
+            <p className="text-xs text-gray-500 mb-3">
+                Vedette : quand ce personnage est invoqué, sa tête apparaît en ombre, les yeux brillants, juste avant le
+                cercle de son rang. Son taux ne change pas.
+            </p>
             <div className="flex flex-wrap items-end gap-2 mb-3">
                 <input className={inputClassName} placeholder="Chercher un personnage" value={search} onChange={e => setSearch(e.target.value)} />
                 <select className={inputClassName} value={rankFilter} onChange={e => setRankFilter(e.target.value)}>
@@ -278,6 +287,7 @@ function CharacterRates({ catalog, rankRates, rates, setRates }) {
                             <th className="py-2 pr-3">Rang</th>
                             <th className="py-2 pr-3">Stats (for/con/agi/chance)</th>
                             <th className="py-2 pr-3">Taux (%)</th>
+                            <th className="py-2 pr-3">Vedette</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -302,6 +312,12 @@ function CharacterRates({ catalog, rankRates, rates, setRates }) {
                                                 value={rates[c.num]} placeholder="0,000"
                                                 onChange={e => { const v = e.target.value; setRates(r => ({ ...r, [c.num]: v })) }} />}
                                     </td>
+                                    <td className="py-1 pr-3">
+                                        {inPortal &&
+                                            <input type="checkbox" className="h-4 w-4" checked={!!featured[c.num]}
+                                                aria-label={`${c.name} en vedette`}
+                                                onChange={e => { const v = e.target.checked; setFeatured(f => ({ ...f, [c.num]: v })) }} />}
+                                    </td>
                                 </tr>
                             )
                         })}
@@ -325,6 +341,8 @@ function PortalEditor({ initial, catalog, rankRates, multi, existingCodes, onSav
     const [sortOrder, setSortOrder] = useState(String(initial.sortOrder ?? 0))
     const [rates, setRates] = useState(() => Object.fromEntries((initial.characters || [])
         .map(c => [c.num, fromThousandths(Math.round(c.rate * 1000))])))
+    const [featured, setFeatured] = useState(() => Object.fromEntries((initial.characters || [])
+        .filter(c => c.featured).map(c => [c.num, true])))
     const [saving, setSaving] = useState(false)
     const [deleting, setDeleting] = useState(false)
     const [confirmDelete, setConfirmDelete] = useState(false)
@@ -352,7 +370,7 @@ function PortalEditor({ initial, catalog, rankRates, multi, existingCodes, onSav
     const body = () => ({
         name: name.trim(), nameEn: nameEn.trim() || null, namePt: namePt.trim() || null, image: image.trim() || null,
         cost: costValue, currency, enabled, sortOrder: order,
-        characters: entries.sort((a, b) => a.num - b.num).map(e => ({ num: e.num, rate: e.weight / 1000 })),
+        characters: entries.sort((a, b) => a.num - b.num).map(e => ({ num: e.num, rate: e.weight / 1000, featured: !!featured[e.num] })),
     })
 
     const save = async () => {
@@ -449,7 +467,8 @@ function PortalEditor({ initial, catalog, rankRates, multi, existingCodes, onSav
                     </div>
                 </div>
 
-                <CharacterRates catalog={catalog} rankRates={rankRates} rates={rates} setRates={setRates} />
+                <CharacterRates catalog={catalog} rankRates={rankRates} rates={rates} setRates={setRates}
+                    featured={featured} setFeatured={setFeatured} />
 
                 {problem && <p className="text-red-300 text-sm">{problem}</p>}
                 <div className="flex flex-wrap gap-3 justify-between">
@@ -546,7 +565,9 @@ export default function Portals() {
                         setEditing(null)
                         setMessage('Portail supprimé.')
                     }} />
-                : <PortalList portals={portals} toggling={toggling} onToggle={toggle}
+                : <PortalList portals={portals}
+                    nameOf={num => ((data.characters || []).find(c => c.num === num) || { name: `n° ${num}` }).name}
+                    toggling={toggling} onToggle={toggle}
                     onEdit={p => { setMessage(null); setEditing(p) }}
                     onCreate={() => { setMessage(null); setEditing({ ...EMPTY_PORTAL }) }} />)}
         </div>

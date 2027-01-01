@@ -76,6 +76,10 @@ function inDays(days) {
     return toLocalInput(d.toISOString())
 }
 
+/** What a date field sends: the original date as it is when the field still shows it (an input has no seconds, and the
+ * hour repeated in autumn is ambiguous), null when it is empty. */
+const editedDate = (original, text) => original && text === toLocalInput(original) ? original : fromLocalInput(text)
+
 function Field({ label, hint, children }) {
     return (
         <label className="flex flex-col gap-1">
@@ -421,7 +425,8 @@ function PortalEditor({ initial, catalog, rankRates, multi, existingCodes, onSav
         // null, and not left out: the engine keeps the value of a field that is not there
         pityRank: pityRank || null, pityDraws: pityRank ? pityValue : null, tokens: tokensValue,
         characters: entries.sort((a, b) => a.num - b.num).map(e => ({
-            num: e.num, rate: e.weight / 1000, featured: !!featured[e.num], exchangeFrom: fromLocalInput(exchangeFrom[e.num]),
+            num: e.num, rate: e.weight / 1000, featured: !!featured[e.num],
+            exchangeFrom: editedDate(((initial.characters || []).find(c => c.num === e.num) || {}).exchangeFrom, exchangeFrom[e.num]),
         })),
     })
 

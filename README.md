@@ -32,6 +32,7 @@ Principaux onglets :
 | Joueurs | Recherche par publicKey et fiche du joueur | `GET /users/{publicKey}` |
 | Joueurs | Création d'un joueur (avec confirmation) | `POST /users` |
 | Joueurs | Modification du solde `money` (avec confirmation) | `PUT /users/{publicKey}` |
+| Portails | Portails d'invocation : titre, prix, image, personnages et taux ; garantie (rang et seuil), jetons par tirage, date à partir de laquelle un personnage s'échange contre des jetons | `GET /admin/portals`, `PUT` et `DELETE /admin/portals/{code}` |
 | Arène | Clôture du lundi (état, récompenses envoyées et récupérées, alertes), participation, part des combats contre l’Équipe de Marius, victoires par niveau et compétences, par semaine ; la puissance des équipes n’est jamais affichée | `GET /admin/arena` |
 | Nouveautés | Articles affichés dans le jeu à la connexion : les publiés, dans leur ordre (monter, descendre, choisir la position, dépublier) ; les brouillons et archives (publier ou republier à une position) ; création, modification, suppression | `GET /admin/news`, `PUT` et `DELETE /admin/news/{code}`, `POST /admin/news/{code}/publish` et `/unpublish` |
 | Nouveautés | Images des articles : redimensionnées par le navigateur (1024 px de large, 600 Ko au plus, PNG ou JPEG) avant l'envoi | `POST /admin/news/images`, `GET /admin/news/images/{id}` |

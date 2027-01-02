@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { adminFetch, formatDate, formatValue } from '@/utils/adminApi'
+import { adminFetch, formatDate, formatValue, fromLocalInput, toLocalInput } from '@/utils/adminApi'
 import { Button, ConfirmDialog, ErrorBanner, Panel, Spinner, SuccessBanner, LangRow, TranslatedField, inputClassName } from './ui'
 
 // the limits of the engine (Portal.java)
@@ -7,6 +7,10 @@ const CODE = /^[a-z0-9_-]{1,40}$/
 const MAX_NAME = 100
 const MAX_IMAGE = 500
 const MAX_COST = 10000000
+const MAX_PITY_DRAWS = 10000
+const MAX_TOKENS = 10000
+/** The usual delay before a new character may be bought with tokens. */
+const EXCHANGE_DELAY_DAYS = 30
 /** 100 %, in thousandths of a percent: the rates are handled as whole thousandths, as the engine keeps them. */
 const TOTAL = 100000
 const RATE = /^\d{1,3}(?:[.,]\d{1,3})?$/
@@ -26,9 +30,11 @@ const CURRENCIES = [
     { id: 'money', label: 'Or', unit: 'or' },
 ]
 
-const EMPTY_PORTAL = { code: '', name: '', nameEn: '', namePt: '', image: '', cost: 100, currency: 'gems', enabled: true, sortOrder: 0, characters: [] }
+const EMPTY_PORTAL = { code: '', name: '', nameEn: '', namePt: '', image: '', cost: 100, currency: 'gems', enabled: true, sortOrder: 0, pityRank: null, pityDraws: null, tokens: 0, characters: [] }
 
 const isUrl = text => /^https?:\/\//i.test(text || '')
+/** The ranks covered by a guarantee: this one and the better ones. */
+const ranksFrom = rank => RANKS.slice(0, RANKS.indexOf(rank) + 1)
 const currencyUnit = id => (CURRENCIES.find(c => c.id === id) || { unit: id }).unit
 
 /** A rate typed by the admin ("4,25") -> thousandths (4250); NaN when it is not a percent with 3 decimals at most. */
@@ -62,6 +68,17 @@ function shareOut(total, weights) {
     for (let i = 0; left > 0; i = (i + 1) % exact.length, left--) result[exact[i].k] += 1
     return result
 }
+
+/** The value of a datetime-local input, this number of days from now. */
+function inDays(days) {
+    const d = new Date()
+    d.setDate(d.getDate() + days)
+    return toLocalInput(d.toISOString())
+}
+
+/** What a date field sends: the original date as it is when the field still shows it (an input has no seconds, and the
+ * hour repeated in autumn is ambiguous), null when it is empty. */
+const editedDate = (original, text) => original && text === toLocalInput(original) ? original : fromLocalInput(text)
 
 function Field({ label, hint, children }) {
     return (
@@ -129,6 +146,11 @@ function PortalList({ portals, nameOf, onEdit, onCreate, onToggle, toggling }) {
                                     {formatValue(p.cost)} {currencyUnit(p.currency)} le tirage · {(p.characters || []).length} personnages
                                 </div>
                                 <RankRates rates={p.rates} />
+                                {(p.pityRank || p.tokens > 0) &&
+                                    <div className="text-xs text-gray-300">
+                                        {[p.pityRank && `${p.pityRank}${p.pityRank === 'SSS' ? '' : ' ou mieux'} garanti en ${formatValue(p.pityDraws)} tirages`,
+                                            p.tokens > 0 && `${formatValue(p.tokens)} jeton${p.tokens > 1 ? 's' : ''} par tirage`].filter(Boolean).join(' · ')}
+                                    </div>}
                                 {(p.characters || []).some(c => c.featured) &&
                                     <div className="text-xs text-yellow-300">
                                         Vedette : {p.characters.filter(c => c.featured).map(c => nameOf(c.num)).join(', ')}
@@ -150,9 +172,9 @@ function PortalList({ portals, nameOf, onEdit, onCreate, onToggle, toggling }) {
 /**
  * The characters of the portal and their chance: every character of the game, ticked when it is in the portal.
  * rates: {num: text typed}; a character is in the portal when it has a key. featured: {num: true} for the characters the
- * portal is about.
+ * portal is about. exchangeFrom: {num: value of a datetime-local input}, when the character may be bought with tokens.
  */
-function CharacterRates({ catalog, rankRates, rates, setRates, featured, setFeatured }) {
+function CharacterRates({ catalog, rankRates, rates, setRates, featured, setFeatured, exchangeFrom, setExchangeFrom }) {
     const [rankFilter, setRankFilter] = useState('')
     const [search, setSearch] = useState('')
 
@@ -267,6 +289,11 @@ function CharacterRates({ catalog, rankRates, rates, setRates, featured, setFeat
                 Vedette : quand ce personnage est invoqué, sa tête apparaît en ombre, les yeux brillants, juste avant le
                 cercle de son rang. Son taux ne change pas.
             </p>
+            <p className="text-xs text-gray-500 mb-3">
+                Échange dès le : date à partir de laquelle ce personnage s&apos;achète avec des jetons (heure de ce navigateur).
+                Vide : dès que le portail est activé. Pour un nouveau personnage, « +{EXCHANGE_DELAY_DAYS} j » propose
+                {' '}{EXCHANGE_DELAY_DAYS} jours à partir de maintenant.
+            </p>
             <div className="flex flex-wrap items-end gap-2 mb-3">
                 <input className={inputClassName} placeholder="Chercher un personnage" value={search} onChange={e => setSearch(e.target.value)} />
                 <select className={inputClassName} value={rankFilter} onChange={e => setRankFilter(e.target.value)}>
@@ -288,6 +315,7 @@ function CharacterRates({ catalog, rankRates, rates, setRates, featured, setFeat
                             <th className="py-2 pr-3">Stats (for/con/agi/chance)</th>
                             <th className="py-2 pr-3">Taux (%)</th>
                             <th className="py-2 pr-3">Vedette</th>
+                            <th className="py-2 pr-3">Échange dès le</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -318,6 +346,19 @@ function CharacterRates({ catalog, rankRates, rates, setRates, featured, setFeat
                                                 aria-label={`${c.name} en vedette`}
                                                 onChange={e => { const v = e.target.checked; setFeatured(f => ({ ...f, [c.num]: v })) }} />}
                                     </td>
+                                    <td className="py-1 pr-3 whitespace-nowrap">
+                                        {inPortal && <>
+                                            <input type="datetime-local" className={inputClassName} value={exchangeFrom[c.num] || ''}
+                                                aria-label={`${c.name} : échange dès le`}
+                                                onChange={e => { const v = e.target.value; setExchangeFrom(x => ({ ...x, [c.num]: v })) }} />
+                                            <button type="button" className="ml-2 text-xs text-gray-300 underline hover:text-white"
+                                                title={`${EXCHANGE_DELAY_DAYS} jours à partir de maintenant`}
+                                                aria-label={`${c.name} : échange dans ${EXCHANGE_DELAY_DAYS} jours`}
+                                                onClick={() => setExchangeFrom(x => ({ ...x, [c.num]: inDays(EXCHANGE_DELAY_DAYS) }))}>
+                                                +{EXCHANGE_DELAY_DAYS} j
+                                            </button>
+                                        </>}
+                                    </td>
                                 </tr>
                             )
                         })}
@@ -343,6 +384,11 @@ function PortalEditor({ initial, catalog, rankRates, multi, existingCodes, onSav
         .map(c => [c.num, fromThousandths(Math.round(c.rate * 1000))])))
     const [featured, setFeatured] = useState(() => Object.fromEntries((initial.characters || [])
         .filter(c => c.featured).map(c => [c.num, true])))
+    const [exchangeFrom, setExchangeFrom] = useState(() => Object.fromEntries((initial.characters || [])
+        .filter(c => c.exchangeFrom).map(c => [c.num, toLocalInput(c.exchangeFrom)])))
+    const [pityRank, setPityRank] = useState(initial.pityRank || '')
+    const [pityDraws, setPityDraws] = useState(String(initial.pityDraws ?? ''))
+    const [tokens, setTokens] = useState(String(initial.tokens ?? 0))
     const [saving, setSaving] = useState(false)
     const [deleting, setDeleting] = useState(false)
     const [confirmDelete, setConfirmDelete] = useState(false)
@@ -350,9 +396,12 @@ function PortalEditor({ initial, catalog, rankRates, multi, existingCodes, onSav
 
     const costValue = /^\d+$/.test(cost.trim()) ? Number(cost.trim()) : NaN
     const order = /^-?\d+$/.test(sortOrder.trim()) ? Number(sortOrder.trim()) : NaN
+    const pityValue = /^\d+$/.test(pityDraws.trim()) ? Number(pityDraws.trim()) : NaN
+    const tokensValue = /^\d+$/.test(tokens.trim()) ? Number(tokens.trim()) : NaN
     const entries = Object.entries(rates).map(([num, text]) => ({ num: Number(num), weight: toThousandths(text) }))
     const total = entries.reduce((s, e) => s + (Number.isNaN(e.weight) ? 0 : e.weight), 0)
     const badRate = entries.find(e => Number.isNaN(e.weight) || e.weight <= 0)
+    const covered = !pityRank || entries.some(e => ranksFrom(pityRank).includes((catalog.find(c => c.num === e.num) || {}).rank))
     const nameOf = num => (catalog.find(c => c.num === num) || { name: `n° ${num}` }).name
 
     const problem = !CODE.test(code) ? 'Le code fait 1 à 40 caractères : minuscules, chiffres, - ou _.'
@@ -362,15 +411,23 @@ function PortalEditor({ initial, catalog, rankRates, multi, existingCodes, onSav
         : image.length > MAX_IMAGE ? `L'image fait ${MAX_IMAGE} caractères au plus.`
         : Number.isNaN(costValue) || costValue > MAX_COST ? `Le coût est un entier de 0 à ${formatValue(MAX_COST)}.`
         : Number.isNaN(order) ? "L'ordre est un entier."
+        : pityRank && !(pityValue >= 1 && pityValue <= MAX_PITY_DRAWS) ? `Le seuil de la garantie est un entier de 1 à ${formatValue(MAX_PITY_DRAWS)}.`
+        : Number.isNaN(tokensValue) || tokensValue > MAX_TOKENS ? `Les jetons par tirage sont un entier de 0 à ${formatValue(MAX_TOKENS)}.`
         : entries.length === 0 ? 'Le portail contient au moins un personnage.'
         : badRate ? `Le taux de ${nameOf(badRate.num)} est un pourcentage au-dessus de 0, trois décimales au plus.`
         : total !== TOTAL ? `Les taux font ${percentText(total)} au total au lieu de 100 % (« Ramener à 100 % » les ajuste).`
+        : !covered ? `La garantie demande au moins un personnage de rang ${ranksFrom(pityRank).join(' ou ')} dans le portail.`
         : null
 
     const body = () => ({
         name: name.trim(), nameEn: nameEn.trim() || null, namePt: namePt.trim() || null, image: image.trim() || null,
         cost: costValue, currency, enabled, sortOrder: order,
-        characters: entries.sort((a, b) => a.num - b.num).map(e => ({ num: e.num, rate: e.weight / 1000, featured: !!featured[e.num] })),
+        // null, and not left out: the engine keeps the value of a field that is not there
+        pityRank: pityRank || null, pityDraws: pityRank ? pityValue : null, tokens: tokensValue,
+        characters: entries.sort((a, b) => a.num - b.num).map(e => ({
+            num: e.num, rate: e.weight / 1000, featured: !!featured[e.num],
+            exchangeFrom: editedDate(((initial.characters || []).find(c => c.num === e.num) || {}).exchangeFrom, exchangeFrom[e.num]),
+        })),
     })
 
     const save = async () => {
@@ -455,6 +512,23 @@ function PortalEditor({ initial, catalog, rankRates, multi, existingCodes, onSav
                                 <input type="number" step="1" className={inputClassName} value={sortOrder} onChange={e => setSortOrder(e.target.value)} />
                             </Field>
                         </div>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <Field label="Rang garanti" hint="Ce rang ou mieux. Le compteur de chaque joueur est propre au portail et n'expire pas.">
+                                <select className={inputClassName} value={pityRank} onChange={e => setPityRank(e.target.value)}>
+                                    <option value="">Aucune garantie</option>
+                                    {RANKS.map(r => <option key={r} value={r}>{r}{r === 'SSS' ? '' : ' ou mieux'}</option>)}
+                                </select>
+                            </Field>
+                            <Field label="Seuil de la garantie (tirages)"
+                                hint="Garanti au plus tard à ce tirage. Si vous le baissez, les joueurs qui l'ont déjà dépassé sont servis au tirage suivant.">
+                                <input type="number" min={1} max={MAX_PITY_DRAWS} step="1" className={inputClassName} value={pityDraws}
+                                    disabled={!pityRank} placeholder="80" onChange={e => setPityDraws(e.target.value)} />
+                            </Field>
+                            <Field label="Jetons par tirage" hint={`0 : aucun. x${multi} : ${Number.isNaN(tokensValue) ? '—' : formatValue(tokensValue * multi)} jetons`}>
+                                <input type="number" min={0} max={MAX_TOKENS} step="1" className={inputClassName} value={tokens}
+                                    onChange={e => setTokens(e.target.value)} />
+                            </Field>
+                        </div>
                         <Field label="Image du portail"
                             hint="URL d'une image (https://…, PNG transparent de préférence) ou nom d'un sprite du client (Resources/Portals/<nom>). Vide : les anneaux bleus animés.">
                             <input className={inputClassName} value={image} maxLength={MAX_IMAGE}
@@ -468,7 +542,8 @@ function PortalEditor({ initial, catalog, rankRates, multi, existingCodes, onSav
                 </div>
 
                 <CharacterRates catalog={catalog} rankRates={rankRates} rates={rates} setRates={setRates}
-                    featured={featured} setFeatured={setFeatured} />
+                    featured={featured} setFeatured={setFeatured}
+                    exchangeFrom={exchangeFrom} setExchangeFrom={setExchangeFrom} />
 
                 {problem && <p className="text-red-300 text-sm">{problem}</p>}
                 <div className="flex flex-wrap gap-3 justify-between">

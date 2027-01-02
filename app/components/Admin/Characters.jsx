@@ -38,6 +38,7 @@ export const SKILL_NAMES = {
     war_cry: ['Cri de guerre', "au début du combat, attaque de l'ennemi -10 % pendant 6 s"],
     drain: ['Drain de vie', 'blessé, une attaque rend en PV 2 % des dégâts infligés, toutes les 6 s'],
     healing_aura: ['Aura de soin', 'toutes les 15 s, soigne le groupe de 3 % des PV max'],
+    omen: ['Présage', "exclusive à Corvina : toutes les 3 attaques, un corbeau se pose sur l'ennemi (3 au plus), chacun augmente de 4 % les dégâts qu'il reçoit du groupe"],
     tough: ['Robuste', 'PV +2 % (objet : +1 % chacun)'],
     sharp: ['Affûté', 'attaque +2 % (objet : +1 % chacun)'],
     swift: ['Vif', "vitesse d'attaque +2 % (objet : +1 % chacun)"],
@@ -562,7 +563,7 @@ function CharacterEditor({ initial, data, sprites, onSaved, onBack }) {
                 </fieldset>
 
                 <Preview form={form} pointsPerLevel={rankInfo.pointsPerLevel} maxLevel={data.levels?.max || 100} />
-                <Skills form={form} setForm={setForm} available={data.skills || []} />
+                <Skills form={form} setForm={setForm} available={(data.skills || []).filter(s => !s.only || s.only === initial.num)} />
                 <StatTiers form={form} setForm={setForm} rankTiers={rankInfo.tiers || []} />
 
                 {problem && <p className="text-red-300 text-sm">{problem}</p>}

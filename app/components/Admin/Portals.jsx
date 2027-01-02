@@ -9,6 +9,8 @@ const MAX_IMAGE = 500
 const MAX_COST = 10000000
 const MAX_PITY_DRAWS = 10000
 const MAX_TOKENS = 10000
+/** The price of the draw of the daily discount, in percent of the price of a draw. */
+const DISCOUNT_PERCENT = 10
 /** The usual delay before a new character may be bought with tokens. */
 const EXCHANGE_DELAY_DAYS = 30
 /** 100 %, in thousandths of a percent: the rates are handled as whole thousandths, as the engine keeps them. */
@@ -30,11 +32,13 @@ const CURRENCIES = [
     { id: 'money', label: 'Or', unit: 'or' },
 ]
 
-const EMPTY_PORTAL = { code: '', name: '', nameEn: '', namePt: '', image: '', cost: 100, currency: 'gems', enabled: true, sortOrder: 0, pityRank: null, pityDraws: null, tokens: 0, characters: [] }
+const EMPTY_PORTAL = { code: '', name: '', nameEn: '', namePt: '', image: '', cost: 100, currency: 'gems', enabled: true, sortOrder: 0, pityRank: null, pityDraws: null, tokens: 0, dailyDiscount: false, characters: [] }
 
 const isUrl = text => /^https?:\/\//i.test(text || '')
 /** The ranks covered by a guarantee: this one and the better ones. */
 const ranksFrom = rank => RANKS.slice(0, RANKS.indexOf(rank) + 1)
+/** The price of the draw of the daily discount, rounded up as the engine does. */
+const discountCost = cost => Math.ceil(cost * DISCOUNT_PERCENT / 100)
 const currencyUnit = id => (CURRENCIES.find(c => c.id === id) || { unit: id }).unit
 
 /** A rate typed by the admin ("4,25") -> thousandths (4250); NaN when it is not a percent with 3 decimals at most. */
@@ -150,6 +154,10 @@ function PortalList({ portals, nameOf, onEdit, onCreate, onToggle, toggling }) {
                                     <div className="text-xs text-gray-300">
                                         {[p.pityRank && `${p.pityRank}${p.pityRank === 'SSS' ? '' : ' ou mieux'} garanti en ${formatValue(p.pityDraws)} tirages`,
                                             p.tokens > 0 && `${formatValue(p.tokens)} jeton${p.tokens > 1 ? 's' : ''} par tirage`].filter(Boolean).join(' · ')}
+                                    </div>}
+                                {p.dailyDiscount &&
+                                    <div className="text-xs text-red-300">
+                                        Promo du jour : 1 tirage à {formatValue(discountCost(p.cost))} {currencyUnit(p.currency)}
                                     </div>}
                                 {(p.characters || []).some(c => c.featured) &&
                                     <div className="text-xs text-yellow-300">
@@ -389,6 +397,7 @@ function PortalEditor({ initial, catalog, rankRates, multi, existingCodes, onSav
     const [pityRank, setPityRank] = useState(initial.pityRank || '')
     const [pityDraws, setPityDraws] = useState(String(initial.pityDraws ?? ''))
     const [tokens, setTokens] = useState(String(initial.tokens ?? 0))
+    const [dailyDiscount, setDailyDiscount] = useState(!!initial.dailyDiscount)
     const [saving, setSaving] = useState(false)
     const [deleting, setDeleting] = useState(false)
     const [confirmDelete, setConfirmDelete] = useState(false)
@@ -424,6 +433,7 @@ function PortalEditor({ initial, catalog, rankRates, multi, existingCodes, onSav
         cost: costValue, currency, enabled, sortOrder: order,
         // null, and not left out: the engine keeps the value of a field that is not there
         pityRank: pityRank || null, pityDraws: pityRank ? pityValue : null, tokens: tokensValue,
+        dailyDiscount: dailyDiscount && currency === 'gems',
         characters: entries.sort((a, b) => a.num - b.num).map(e => ({
             num: e.num, rate: e.weight / 1000, featured: !!featured[e.num],
             exchangeFrom: editedDate(((initial.characters || []).find(c => c.num === e.num) || {}).exchangeFrom, exchangeFrom[e.num]),
@@ -529,6 +539,18 @@ function PortalEditor({ initial, catalog, rankRates, multi, existingCodes, onSav
                                     onChange={e => setTokens(e.target.value)} />
                             </Field>
                         </div>
+                        <label className={`flex items-start gap-3 select-none ${currency === 'gems' ? 'cursor-pointer' : 'opacity-60'}`}>
+                            <input type="checkbox" className="h-5 w-5 mt-0.5" disabled={currency !== 'gems'}
+                                checked={dailyDiscount && currency === 'gems'} onChange={e => setDailyDiscount(e.target.checked)} />
+                            <span className="flex flex-col gap-1">
+                                <span className="text-sm text-gray-300">Promo du jour (« daily discount »)</span>
+                                <span className="text-xs text-gray-500">
+                                    {currency === 'gems'
+                                        ? `Une fois par jour et par joueur, un tirage simple à ${DISCOUNT_PERCENT} % du prix${Number.isNaN(costValue) ? '' : ` : ${formatValue(discountCost(costValue))} gemmes au lieu de ${formatValue(costValue)}`}. Se renouvelle à minuit, heure de Paris.`
+                                        : 'Seulement pour les portails en gemmes.'}
+                                </span>
+                            </span>
+                        </label>
                         <Field label="Image du portail"
                             hint="URL d'une image (https://…, PNG transparent de préférence) ou nom d'un sprite du client (Resources/Portals/<nom>). Vide : les anneaux bleus animés.">
                             <input className={inputClassName} value={image} maxLength={MAX_IMAGE}
